@@ -693,5 +693,43 @@ service cloud.firestore {
         && (incoming().venueId == '' || exists(/databases/$(database)/documents/venues/$(incoming().venueId)));
       allow update, delete: if false;
     }
+
+    match /caterers/{catererId} {
+      allow read: if isValidId(catererId)
+        && (resource.data.approvalStatus == 'approved'
+            || (isSignedIn() && resource.data.ownerId == request.auth.uid)
+            || isAdmin());
+      allow create: if isSignedIn()
+        && isValidId(catererId)
+        && incoming().ownerId == request.auth.uid
+        && (isAdmin() || incoming().approvalStatus == 'pending');
+      allow update: if isValidId(catererId)
+        && (isAdmin()
+            || (isSignedIn()
+                && existing().ownerId == request.auth.uid
+                && incoming().ownerId == existing().ownerId
+                && incoming().approvalStatus == existing().approvalStatus));
+      allow delete: if isValidId(catererId)
+        && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+
+    match /caterer_posts/{postId} {
+      allow read: if isValidId(postId)
+        && (resource.data.approvalStatus == 'approved'
+            || (isSignedIn() && resource.data.ownerId == request.auth.uid)
+            || isAdmin());
+      allow create: if isSignedIn()
+        && isValidId(postId)
+        && incoming().ownerId == request.auth.uid
+        && (isAdmin() || incoming().approvalStatus == 'pending');
+      allow update: if isValidId(postId)
+        && (isAdmin()
+            || (isSignedIn()
+                && existing().ownerId == request.auth.uid
+                && incoming().ownerId == existing().ownerId
+                && incoming().approvalStatus == existing().approvalStatus));
+      allow delete: if isValidId(postId)
+        && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
   }
 }
