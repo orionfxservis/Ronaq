@@ -52,14 +52,20 @@
       }
 
       @layer base {
-        html,
-        body {
+        html {
           font-family: var(--font-sans);
-          scroll-behavior: smooth;
           background-color: #f8f5ef;
           color: #14243a;
-          overflow-x: hidden;
+          -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+          font-family: var(--font-sans);
+          background-color: #f8f5ef;
+          color: #14243a;
+          overflow-x: clip;
           max-width: 100%;
+          overscroll-behavior-y: auto;
         }
 
         h1,
@@ -125,6 +131,7 @@
         display: flex;
         width: max-content;
         will-change: transform;
+        contain: layout paint;
         animation: pavilion-marquee-rtl 32s linear infinite;
       }
       .pavilion-banner-track:hover,
