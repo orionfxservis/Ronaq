@@ -30,6 +30,7 @@ import {
   Trash2,
   UserCheck,
   Users,
+  UtensilsCrossed,
   Wallet
 } from "lucide-react";
 import { CATEGORY_LABEL, SEATING_LABEL, SHIFT_LABEL } from "../data/showcase.js";
@@ -58,8 +59,10 @@ import { VenueForm } from "./VenueForm.js";
 import { VenueImage } from "./VenueImage.js";
 import { SUPPORT_CATEGORY_LABELS } from "./SupportModal.js";
 import { ManageBannersSection } from "./ManageBannersSection.js";
+import { ManageCaterersSection } from "./ManageCaterersSection.js";
 import { ManageFundaSection } from "./ManageFundaSection.js";
 import { AdminAvailabilityCalendar } from "./AdminAvailabilityCalendar.js";
+import { fetchAllCatererPosts, fetchAllCaterers } from "../lib/catererService.js";
 import {
   ActivityLogsSection,
   CategoriesSection,
@@ -117,6 +120,9 @@ function AdminPanel({
   const [loadingFunda, setLoadingFunda] = useState(false);
   const [activityLogs, setActivityLogs] = useState([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+  const [caterersList, setCaterersList] = useState([]);
+  const [catererPostsList, setCatererPostsList] = useState([]);
+  const [loadingCaterers, setLoadingCaterers] = useState(false);
   const [editingVenue, setEditingVenue] = useState(null);
   const [editingPrivateContact, setEditingPrivateContact] = useState(
     null
@@ -195,6 +201,20 @@ function AdminPanel({
       setLoadingLogs(false);
     }
   };
+  const loadCaterers = async () => {
+    setLoadingCaterers(true);
+    try {
+      const [cats, posts] = await Promise.all([
+        fetchAllCaterers(),
+        fetchAllCatererPosts()
+      ]);
+      setCaterersList(cats);
+      setCatererPostsList(posts);
+    } catch {
+    } finally {
+      setLoadingCaterers(false);
+    }
+  };
   useEffect(() => {
     if (user && isAdmin) {
       void loadUsers();
@@ -202,6 +222,7 @@ function AdminPanel({
       void loadBanners();
       void loadFunda();
       void loadActivityLogs();
+      void loadCaterers();
     }
   }, [user, isAdmin]);
   const pendingVenues = useMemo(
@@ -384,7 +405,11 @@ function AdminPanel({
       return inq.venueName.toLowerCase().includes(q) || inq.customerName.toLowerCase().includes(q) || inq.customerPhone.toLowerCase().includes(q) || inq.customerEmail.toLowerCase().includes(q) || inq.eventType.toLowerCase().includes(q);
     });
   }, [allInquiries, bookingSearch, bookingStatusFilter]);
-  const totalAlertsCount = pendingVenues.length + pendingInquiries.length + openSupportCount;
+  const pendingCaterersCount = useMemo(
+    () => caterersList.filter((c) => c.approvalStatus === "pending").length + catererPostsList.filter((p) => p.approvalStatus === "pending").length,
+    [caterersList, catererPostsList]
+  );
+  const totalAlertsCount = pendingVenues.length + pendingInquiries.length + openSupportCount + pendingCaterersCount;
   const complaintsCount = supportMessages.filter(
     (m) => m.status !== "resolved" && (m.category === "booking_issue" || m.category === "pricing_payment" || m.category === "other")
   ).length;
@@ -399,6 +424,13 @@ function AdminPanel({
           icon: Clock,
           badge: pendingVenues.length > 0 ? pendingVenues.length : void 0,
           badgeText: pendingVenues.length > 0 ? `Pending ${pendingVenues.length}` : "Pending"
+        },
+        {
+          id: "caterers",
+          label: "Manage Caterers",
+          icon: UtensilsCrossed,
+          badge: pendingCaterersCount > 0 ? pendingCaterersCount : caterersList.length || void 0,
+          badgeText: pendingCaterersCount > 0 ? `Pending ${pendingCaterersCount}` : void 0
         },
         {
           id: "bookings",
@@ -1905,6 +1937,20 @@ function AdminPanel({
             loading: loadingBanners,
             onRefresh: loadBanners,
             onToast: showToast
+          }
+        ),
+        !editingVenue && section === "caterers" && /* @__PURE__ */ jsx(
+          ManageCaterersSection,
+          {
+            user,
+            caterers: caterersList,
+            posts: catererPostsList,
+            loading: loadingCaterers,
+            onRefresh: async () => {
+              await loadCaterers();
+              await onRefreshData();
+            },
+            onToast: (msg) => showToast("success", msg)
           }
         ),
         !editingVenue && section === "payments" && /* @__PURE__ */ jsx(
