@@ -2086,12 +2086,12 @@ function App() {
         }
       )
     ] }),
-    /* @__PURE__ */ jsx(
+    !isMobileAppActive && /* @__PURE__ */ jsx(
       FloatingActions,
       {
-        scrollContainerRef: isMobileAppActive ? mobileScrollRef : void 0,
-        offsetBottomForNav: isMobileAppActive,
-        onOpenSupport: isMobileAppActive || desktopView === "landing" ? () => setSupportModalOpen(true) : void 0
+        scrollContainerRef: void 0,
+        offsetBottomForNav: false,
+        onOpenSupport: desktopView === "landing" ? () => setSupportModalOpen(true) : void 0
       }
     ),
     supportModalOpen && /* @__PURE__ */ jsx(
