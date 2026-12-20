@@ -32,7 +32,7 @@ service cloud.firestore {
 
     function isBootstrappedAdmin() {
       return isVerifiedUser()
-        && request.auth.token.email == 'iMFaisalHussain@gmail.com';
+        && request.auth.token.email == 'orionfxservis@gmail.com';
     }
 
     function isAdmin() {
@@ -307,6 +307,88 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidBanner(data) {
+      return data.keys().hasAll([
+          'kicker', 'title', 'subtitle', 'ctaLabel', 'imageUrl',
+          'targetType', 'targetValue', 'sortOrder', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'kicker', 'title', 'subtitle', 'ctaLabel', 'imageUrl',
+          'targetType', 'targetValue', 'sortOrder', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.kicker is string && data.kicker.size() <= 50
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 90
+        && data.subtitle is string && data.subtitle.size() <= 120
+        && data.ctaLabel is string && data.ctaLabel.size() >= 2 && data.ctaLabel.size() <= 40
+        && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 500
+        && data.targetType is string && data.targetType in ['category', 'screen']
+        && data.targetValue is string && data.targetValue.size() >= 2 && data.targetValue.size() <= 60
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFundaEntry(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'direction', 'amount', 'status',
+          'venueName', 'ownerName', 'paymentMethod', 'entryDate',
+          'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'direction', 'amount', 'status',
+          'venueName', 'ownerName', 'paymentMethod', 'entryDate',
+          'note', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.category is string && data.category in [
+          'registration_fee', 'commission', 'subscription', 'payout', 'expense', 'other'
+        ]
+        && data.direction is string && data.direction in ['inflow', 'outflow']
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000000
+        && data.status is string && data.status in ['paid', 'pending', 'refunded']
+        && data.venueName is string && data.venueName.size() <= 120
+        && data.ownerName is string && data.ownerName.size() <= 100
+        && data.paymentMethod is string && data.paymentMethod in [
+          'bank_transfer', 'cash', 'jazzcash', 'easypaisa', 'card', 'other'
+        ]
+        && isValidDateStr(data.entryDate)
+        && data.note is string && data.note.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'module', 'action', 'actorId', 'actorEmail', 'actorName',
+          'venueId', 'venueName', 'targetDate', 'shift',
+          'previousStatus', 'newStatus', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'module', 'action', 'actorId', 'actorEmail', 'actorName',
+          'venueId', 'venueName', 'targetDate', 'shift',
+          'previousStatus', 'newStatus', 'note', 'createdAt'
+        ])
+        && data.module is string && data.module in [
+          'availability', 'venue', 'booking', 'funds', 'banner', 'support', 'system'
+        ]
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && isValidId(data.actorId)
+        && data.actorEmail is string && data.actorEmail.size() <= 120
+        && data.actorName is string && data.actorName.size() <= 100
+        && data.venueId is string && data.venueId.size() <= 128
+        && (data.venueId == '' || isValidId(data.venueId))
+        && data.venueName is string && data.venueName.size() <= 120
+        && data.targetDate is string && (data.targetDate == '' || isValidDateStr(data.targetDate))
+        && data.shift is string && data.shift in ['day', 'night', 'none']
+        && data.previousStatus is string && data.previousStatus.size() <= 40
+        && data.newStatus is string && data.newStatus.size() <= 40
+        && data.note is string && data.note.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Rules
     // -------------------------------------------------------------------------
@@ -555,6 +637,61 @@ service cloud.firestore {
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /banners/{bannerId} {
+      allow get: if isValidId(bannerId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(bannerId)
+        && isValidBanner(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(bannerId)
+        && isValidBanner(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kicker', 'title', 'subtitle', 'ctaLabel', 'imageUrl',
+          'targetType', 'targetValue', 'sortOrder', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    match /fundEntries/{entryId} {
+      allow get: if isAdmin() && isValidId(entryId);
+      allow list: if isAdmin() && resource.data.direction in ['inflow', 'outflow'];
+      allow create: if isAdmin()
+        && isValidId(entryId)
+        && isValidFundaEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(entryId)
+        && isValidFundaEntry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'direction', 'amount', 'status',
+          'venueName', 'ownerName', 'paymentMethod', 'entryDate', 'note', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+
+    match /activityLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin()
+        && resource.data.module in [
+          'availability', 'venue', 'booking', 'funds', 'banner', 'support', 'system'
+        ];
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && (incoming().venueId == '' || exists(/databases/$(database)/documents/venues/$(incoming().venueId)));
+      allow update, delete: if false;
     }
   }
 }

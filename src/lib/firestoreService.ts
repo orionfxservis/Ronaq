@@ -14,12 +14,21 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  ActivityLogEntry,
+  ActivityLogModule,
   ApprovalStatus,
   AvailabilitySlot,
+  BannerTargetType,
   BookingInquiry,
   EventShift,
+  FundaCategory,
+  FundaDirection,
+  FundaEntry,
+  FundaPaymentMethod,
+  FundaStatus,
   InquiryStatus,
   PriceItem,
+  PromoBanner,
   SeatingArrangement,
   ShiftAvailability,
   SlotStatus,
@@ -571,18 +580,31 @@ export async function upsertAvailabilitySlot(params: {
   const slotId = makeSlotId(params.venueId, params.date, params.shift);
   const path = `availabilitySlots/${slotId}`;
   try {
-    await setDoc(doc(db, 'availabilitySlots', slotId), {
-      venueId: params.venueId,
-      ownerId: params.ownerId,
-      date: params.date,
-      month: params.date.slice(0, 7),
-      shift: params.shift,
-      status: params.status,
-      eventType: params.eventType.trim().slice(0, 60),
-      inquiryId: (params.inquiryId ?? '').slice(0, 128),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const ref = doc(db, 'availabilitySlots', slotId);
+    const snap = await getDoc(ref);
+    const cleanEventType = params.eventType.trim().slice(0, 60);
+    const cleanInquiryId = (params.inquiryId ?? '').slice(0, 128);
+    if (snap.exists()) {
+      await updateDoc(ref, {
+        status: params.status,
+        eventType: cleanEventType,
+        inquiryId: cleanInquiryId,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        venueId: params.venueId,
+        ownerId: params.ownerId,
+        date: params.date,
+        month: params.date.slice(0, 7),
+        shift: params.shift,
+        status: params.status,
+        eventType: cleanEventType,
+        inquiryId: cleanInquiryId,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
     return slotId;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -957,5 +979,368 @@ export async function deleteSupportMessage(messageId: string): Promise<void> {
     await deleteDoc(doc(db, 'supportMessages', messageId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Promo Banners (Mobile App Carousel — Admin Managed)
+// -----------------------------------------------------------------------------
+
+function docToPromoBanner(id: string, data: Record<string, unknown>): PromoBanner {
+  return {
+    id,
+    kicker: String(data.kicker ?? ''),
+    title: String(data.title ?? ''),
+    subtitle: String(data.subtitle ?? ''),
+    ctaLabel: String(data.ctaLabel ?? 'Explore'),
+    imageUrl: String(data.imageUrl ?? ''),
+    targetType: (data.targetType as BannerTargetType) === 'screen' ? 'screen' : 'category',
+    targetValue: String(data.targetValue ?? 'wedding_banquet'),
+    sortOrder: Number(data.sortOrder ?? 0),
+    active: Boolean(data.active),
+    createdAtMs: tsToMs(data.createdAt),
+    updatedAtMs: tsToMs(data.updatedAt),
+  };
+}
+
+export interface BannerInput {
+  kicker: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  imageUrl: string;
+  targetType: BannerTargetType;
+  targetValue: string;
+  sortOrder: number;
+  active: boolean;
+}
+
+export async function fetchActiveBanners(): Promise<PromoBanner[]> {
+  const path = 'banners';
+  try {
+    const q = query(collection(db, 'banners'), where('active', '==', true), limit(25));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => docToPromoBanner(d.id, d.data() as Record<string, unknown>))
+      .sort((a, b) => a.sortOrder - b.sortOrder || b.updatedAtMs - a.updatedAtMs);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchAllBanners(): Promise<PromoBanner[]> {
+  const path = 'banners';
+  try {
+    const q = query(collection(db, 'banners'), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => docToPromoBanner(d.id, d.data() as Record<string, unknown>))
+      .sort((a, b) => a.sortOrder - b.sortOrder || b.updatedAtMs - a.updatedAtMs);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function saveBanner(input: BannerInput, bannerId?: string): Promise<string> {
+  const id = bannerId || makeSafeId('bnr');
+  const path = `banners/${id}`;
+  const cleanTitle = input.title.trim().slice(0, 90);
+  const cleanCta = input.ctaLabel.trim().slice(0, 40);
+  const cleanImg = input.imageUrl.trim().slice(0, 500);
+  const cleanTargetVal = input.targetValue.trim().slice(0, 60);
+  const payload = {
+    kicker: input.kicker.trim().slice(0, 50),
+    title: cleanTitle,
+    subtitle: input.subtitle.trim().slice(0, 120),
+    ctaLabel: cleanCta,
+    imageUrl: cleanImg,
+    targetType: input.targetType,
+    targetValue: cleanTargetVal,
+    sortOrder: Math.max(0, Math.min(999, Math.round(Number(input.sortOrder) || 0))),
+    active: Boolean(input.active),
+  };
+
+  try {
+    if (cleanTitle.length < 2) throw new Error('Banner title must be at least 2 characters.');
+    if (cleanCta.length < 2) throw new Error('Button label must be at least 2 characters.');
+    if (cleanImg.length < 5) throw new Error('Please choose or enter a valid banner image URL.');
+
+    if (bannerId) {
+      await updateDoc(doc(db, 'banners', id), {
+        ...payload,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(doc(db, 'banners', id), {
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, bannerId ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function toggleBannerActive(bannerId: string, active: boolean): Promise<void> {
+  const path = `banners/${bannerId}`;
+  try {
+    await updateDoc(doc(db, 'banners', bannerId), {
+      active,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteBanner(bannerId: string): Promise<void> {
+  const path = `banners/${bannerId}`;
+  try {
+    await deleteDoc(doc(db, 'banners', bannerId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedDefaultBanners(defaults: BannerInput[]): Promise<void> {
+  const path = 'banners';
+  try {
+    const batch = writeBatch(db);
+    defaults.slice(0, 10).forEach((b, idx) => {
+      const ref = doc(db, 'banners', `default_banner_${idx + 1}`);
+      batch.set(ref, {
+        kicker: b.kicker.trim().slice(0, 50),
+        title: b.title.trim().slice(0, 90),
+        subtitle: b.subtitle.trim().slice(0, 120),
+        ctaLabel: b.ctaLabel.trim().slice(0, 40),
+        imageUrl: b.imageUrl.trim().slice(0, 500),
+        targetType: b.targetType,
+        targetValue: b.targetValue.trim().slice(0, 60),
+        sortOrder: idx,
+        active: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Manage Funda (Admin-Only Platform Fund Ledger)
+// -----------------------------------------------------------------------------
+
+function docToFundaEntry(id: string, data: Record<string, unknown>): FundaEntry {
+  return {
+    id,
+    title: String(data.title ?? ''),
+    category: (data.category as FundaCategory) ?? 'other',
+    direction: (data.direction as FundaDirection) === 'outflow' ? 'outflow' : 'inflow',
+    amount: Number(data.amount ?? 0),
+    status: (data.status as FundaStatus) ?? 'pending',
+    venueName: String(data.venueName ?? ''),
+    ownerName: String(data.ownerName ?? ''),
+    paymentMethod: (data.paymentMethod as FundaPaymentMethod) ?? 'bank_transfer',
+    entryDate: String(data.entryDate ?? ''),
+    note: String(data.note ?? ''),
+    createdAtMs: tsToMs(data.createdAt),
+    updatedAtMs: tsToMs(data.updatedAt),
+  };
+}
+
+export interface FundaEntryInput {
+  title: string;
+  category: FundaCategory;
+  direction: FundaDirection;
+  amount: number;
+  status: FundaStatus;
+  venueName: string;
+  ownerName: string;
+  paymentMethod: FundaPaymentMethod;
+  entryDate: string;
+  note: string;
+}
+
+export async function fetchAllFundEntries(): Promise<FundaEntry[]> {
+  const path = 'fundEntries';
+  try {
+    const q = query(
+      collection(db, 'fundEntries'),
+      where('direction', 'in', ['inflow', 'outflow']),
+      limit(250),
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => docToFundaEntry(d.id, d.data() as Record<string, unknown>))
+      .sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.createdAtMs - a.createdAtMs);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function saveFundEntry(input: FundaEntryInput, entryId?: string): Promise<string> {
+  const id = entryId || makeSafeId('fnd');
+  const path = `fundEntries/${id}`;
+  const cleanTitle = input.title.trim().slice(0, 120);
+  const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(input.entryDate)
+    ? input.entryDate
+    : new Date().toISOString().slice(0, 10);
+  const payload = {
+    title: cleanTitle,
+    category: input.category,
+    direction: input.direction,
+    amount: Math.max(0, Math.min(100000000, Number(input.amount) || 0)),
+    status: input.status,
+    venueName: input.venueName.trim().slice(0, 120),
+    ownerName: input.ownerName.trim().slice(0, 100),
+    paymentMethod: input.paymentMethod,
+    entryDate: cleanDate,
+    note: input.note.trim().slice(0, 500),
+  };
+
+  try {
+    if (cleanTitle.length < 2) throw new Error('Entry title must be at least 2 characters.');
+    if (entryId) {
+      await updateDoc(doc(db, 'fundEntries', id), {
+        ...payload,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(doc(db, 'fundEntries', id), {
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, entryId ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function updateFundEntryStatus(entryId: string, status: FundaStatus): Promise<void> {
+  const path = `fundEntries/${entryId}`;
+  try {
+    await updateDoc(doc(db, 'fundEntries', entryId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteFundEntry(entryId: string): Promise<void> {
+  const path = `fundEntries/${entryId}`;
+  try {
+    await deleteDoc(doc(db, 'fundEntries', entryId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Admin Activity Logs (Append-Only Audit Trail)
+// -----------------------------------------------------------------------------
+
+const ALL_ACTIVITY_MODULES: ActivityLogModule[] = [
+  'availability',
+  'venue',
+  'booking',
+  'funds',
+  'banner',
+  'support',
+  'system',
+];
+
+function docToActivityLog(id: string, data: Record<string, unknown>): ActivityLogEntry {
+  const rawModule = String(data.module ?? 'system') as ActivityLogModule;
+  const shiftVal =
+    data.shift === 'day' || data.shift === 'night' || data.shift === 'none'
+      ? data.shift
+      : 'none';
+  return {
+    id,
+    module: ALL_ACTIVITY_MODULES.includes(rawModule) ? rawModule : 'system',
+    action: String(data.action ?? ''),
+    actorId: String(data.actorId ?? ''),
+    actorEmail: String(data.actorEmail ?? ''),
+    actorName: String(data.actorName ?? ''),
+    venueId: String(data.venueId ?? ''),
+    venueName: String(data.venueName ?? ''),
+    targetDate: String(data.targetDate ?? ''),
+    shift: shiftVal,
+    previousStatus: String(data.previousStatus ?? ''),
+    newStatus: String(data.newStatus ?? ''),
+    note: String(data.note ?? ''),
+    createdAtMs: tsToMs(data.createdAt),
+  };
+}
+
+export interface CreateActivityLogInput {
+  module: ActivityLogModule;
+  action: string;
+  actorId: string;
+  actorEmail: string;
+  actorName: string;
+  venueId?: string;
+  venueName?: string;
+  targetDate?: string;
+  shift?: 'day' | 'night' | 'none';
+  previousStatus?: string;
+  newStatus?: string;
+  note?: string;
+}
+
+export async function recordActivityLog(input: CreateActivityLogInput): Promise<string> {
+  const logId = makeSafeId('log');
+  const path = `activityLogs/${logId}`;
+  const cleanDate =
+    input.targetDate && /^\d{4}-\d{2}-\d{2}$/.test(input.targetDate) ? input.targetDate : '';
+  const cleanVenueId = (input.venueId ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  const cleanAction = input.action.trim().slice(0, 80) || 'admin_action';
+  const safeShift: 'day' | 'night' | 'none' =
+    input.shift === 'day' || input.shift === 'night' ? input.shift : 'none';
+
+  try {
+    await setDoc(doc(db, 'activityLogs', logId), {
+      module: ALL_ACTIVITY_MODULES.includes(input.module) ? input.module : 'system',
+      action: cleanAction.length >= 2 ? cleanAction : 'admin_action',
+      actorId: input.actorId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128),
+      actorEmail: input.actorEmail.trim().slice(0, 120),
+      actorName: input.actorName.trim().slice(0, 100),
+      venueId: cleanVenueId,
+      venueName: (input.venueName ?? '').trim().slice(0, 120),
+      targetDate: cleanDate,
+      shift: safeShift,
+      previousStatus: (input.previousStatus ?? '').trim().slice(0, 40),
+      newStatus: (input.newStatus ?? '').trim().slice(0, 40),
+      note: (input.note ?? '').trim().slice(0, 500),
+      createdAt: serverTimestamp(),
+    });
+    return logId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchActivityLogs(maxItems = 150): Promise<ActivityLogEntry[]> {
+  const path = 'activityLogs';
+  try {
+    const q = query(
+      collection(db, path),
+      where('module', 'in', ALL_ACTIVITY_MODULES),
+      limit(maxItems),
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => docToActivityLog(d.id, d.data() as Record<string, unknown>))
+      .sort((a, b) => b.createdAtMs - a.createdAtMs);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
   }
 }

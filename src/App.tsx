@@ -2,18 +2,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import {
+  AlertCircle,
+  Bell,
   Building2,
   CalendarDays,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Compass,
+  Copy,
+  ExternalLink,
   Filter,
   Headphones,
   Heart,
+  Inbox,
   Laptop,
   LogOut,
   MapPin,
   Plus,
+  RefreshCw,
   Search,
   SlidersHorizontal,
   Smartphone,
@@ -26,15 +34,25 @@ import {
   AppPanel,
   AvailabilitySlot,
   BookingInquiry,
+  PromoBanner,
   SearchFilters,
+  SupportMessage,
   Venue,
   VenueCategory,
 } from './types';
-import { auth, BOOTSTRAPPED_ADMIN_EMAIL, db, googleProvider } from './lib/firebase';
+import {
+  auth,
+  BOOTSTRAPPED_ADMIN_EMAIL,
+  db,
+  FIREBASE_PROJECT_ID,
+  googleProvider,
+} from './lib/firebase';
 import {
   ensureUserProfile,
+  fetchActiveBanners,
   fetchActiveVenues,
   fetchAllAvailabilitySlots,
+  fetchAllSupportMessages,
   fetchCustomerInquiries,
   fetchOwnerInquiries,
   fetchOwnerVenues,
@@ -58,9 +76,11 @@ import {
 } from './lib/dateUtils';
 import { AvailabilityOverview } from './components/AvailabilityOverview';
 import { OwnerPanel } from './components/OwnerPanel';
-import { AdminPanel } from './components/AdminPanel';
+import { AdminPanel, AdminSection } from './components/AdminPanel';
+import { LandingPage } from './components/LandingPage';
 import { VenueDetailModal } from './components/VenueDetailModal';
 import { SupportModal } from './components/SupportModal';
+import { FloatingActions } from './components/FloatingActions';
 import { VenueImage } from './components/VenueImage';
 
 const DEFAULT_FILTERS: SearchFilters = {
@@ -137,12 +157,15 @@ const PROMO_BANNERS: PromoBannerItem[] = [
 ];
 
 function PromoBannerStrip({
+  banners,
   onSelectBanner,
   compact = false,
 }: {
+  banners: PromoBannerItem[];
   onSelectBanner: (banner: PromoBannerItem) => void;
   compact?: boolean;
 }) {
+  if (banners.length === 0) return null;
   return (
     <section aria-label="Featured promotions" className="w-full overflow-hidden shrink-0">
       <div className="pavilion-banner-track">
@@ -152,7 +175,7 @@ function PromoBannerStrip({
             aria-hidden={copyIdx === 1}
             className="flex shrink-0 gap-2.5 pr-2.5"
           >
-            {PROMO_BANNERS.map((banner) => (
+            {banners.map((banner) => (
               <button
                 key={`${banner.id}_${copyIdx}`}
                 type="button"
@@ -470,16 +493,74 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
 
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const [desktopView, setDesktopView] = useState<'landing' | 'admin'>(() => {
+    if (typeof window === 'undefined') return 'landing';
+    const hash = window.location.hash.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    return hash === '#admin' || params.get('page') === 'admin' ? 'admin' : 'landing';
+  });
+  const [adminInitialSection, setAdminInitialSection] = useState<AdminSection>('overview');
+
+  const openAdminConsole = (targetSection: AdminSection = 'overview') => {
+    setAdminInitialSection(targetSection);
+    setDesktopView('admin');
+    try {
+      window.history.pushState(null, '', '#admin');
+    } catch {
+      // ignore restricted history
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openLandingPage = () => {
+    setDesktopView('landing');
+    try {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      // ignore restricted history
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const onHashOrPop = () => {
+      const hash = window.location.hash.toLowerCase();
+      setDesktopView(hash === '#admin' ? 'admin' : 'landing');
+    };
+    window.addEventListener('hashchange', onHashOrPop);
+    window.addEventListener('popstate', onHashOrPop);
+    return () => {
+      window.removeEventListener('hashchange', onHashOrPop);
+      window.removeEventListener('popstate', onHashOrPop);
+    };
+  }, []);
+
   const [panel, setPanel] = useState<AppPanel>('customer');
   const [ownerInitialTab, setOwnerInitialTab] = useState<
     'register' | 'venues' | 'calendar' | 'bookings'
   >('venues');
 
   const [liveVenues, setLiveVenues] = useState<Venue[]>([]);
+  const [liveBanners, setLiveBanners] = useState<PromoBanner[]>([]);
   const [managedVenues, setManagedVenues] = useState<Venue[]>([]);
   const [liveSlots, setLiveSlots] = useState<AvailabilitySlot[]>([]);
   const [ownerInquiries, setOwnerInquiries] = useState<BookingInquiry[]>([]);
   const [customerInquiries, setCustomerInquiries] = useState<BookingInquiry[]>([]);
+  const [adminSupportMessages, setAdminSupportMessages] = useState<SupportMessage[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
   const [loadingData, setLoadingData] = useState(true);
 
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
@@ -511,7 +592,13 @@ export default function App() {
 
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [selectedInitialDate, setSelectedInitialDate] = useState<string | undefined>(undefined);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<{
+    message: string;
+    unauthorizedDomain?: string;
+    code?: string;
+  } | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [copiedDomain, setCopiedDomain] = useState(false);
 
   const mobileScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -562,26 +649,33 @@ export default function App() {
   const refreshData = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [activeVenues, slots] = await Promise.all([
+      const [activeVenues, slots, activeBanners] = await Promise.all([
         fetchActiveVenues(),
         fetchAllAvailabilitySlots(),
+        fetchActiveBanners().catch(() => [] as PromoBanner[]),
       ]);
       setLiveVenues(activeVenues);
       setLiveSlots(slots);
+      setLiveBanners(activeBanners);
 
       if (user) {
-        const [ownedOrAll, ownInq, custInq] = await Promise.all([
+        const [ownedOrAll, ownInq, custInq, supMsgs] = await Promise.all([
           fetchOwnerVenues(user.uid, isAdmin),
           fetchOwnerInquiries(user.uid, isAdmin),
           fetchCustomerInquiries(user.uid),
+          isAdmin
+            ? fetchAllSupportMessages().catch(() => [] as SupportMessage[])
+            : Promise.resolve([] as SupportMessage[]),
         ]);
         setManagedVenues(ownedOrAll);
         setOwnerInquiries(ownInq);
         setCustomerInquiries(custInq);
+        setAdminSupportMessages(supMsgs);
       } else {
         setManagedVenues([]);
         setOwnerInquiries([]);
         setCustomerInquiries([]);
+        setAdminSupportMessages([]);
       }
     } catch (err) {
       console.error('Data sync error:', err);
@@ -604,11 +698,58 @@ export default function App() {
   };
 
   const handleSignIn = async () => {
+    if (signingIn) return;
+    setSigningIn(true);
     setAuthError(null);
+    setCopiedDomain(false);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Sign-in was cancelled.');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+
+      if (code === 'auth/unauthorized-domain') {
+        const hostname = window.location.hostname;
+        setAuthError({
+          code,
+          unauthorizedDomain: hostname,
+          message: `This domain (${hostname}) is not authorized in Firebase Authentication for project "${FIREBASE_PROJECT_ID}".`,
+        });
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError({
+          code,
+          message: 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.',
+        });
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthError({
+          code,
+          message: 'Sign-in was cancelled before finishing. Please try again.',
+        });
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError({
+          code,
+          message: 'Network error during sign-in. Please check your connection and try again.',
+        });
+      } else {
+        setAuthError({
+          code,
+          message: err instanceof Error ? err.message : 'Sign-in could not be completed.',
+        });
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleCopyDomain = async (domain: string) => {
+    try {
+      await navigator.clipboard.writeText(domain);
+      setCopiedDomain(true);
+      window.setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // clipboard unavailable in restricted iframe contexts
     }
   };
 
@@ -809,17 +950,108 @@ export default function App() {
     }));
   };
 
-  const pendingApprovalsCount = useMemo(
-    () => managedVenues.filter((v) => v.approvalStatus === 'pending').length,
+  const pendingRegistrations = useMemo(
+    () => managedVenues.filter((v) => v.approvalStatus === 'pending'),
     [managedVenues],
   );
+  const pendingApprovalsCount = pendingRegistrations.length;
+  const pendingBookingRequests = useMemo(
+    () => ownerInquiries.filter((i) => i.status === 'pending'),
+    [ownerInquiries],
+  );
+  const openSupportAlerts = useMemo(
+    () => adminSupportMessages.filter((m) => m.status !== 'resolved'),
+    [adminSupportMessages],
+  );
+  const totalAdminAlerts =
+    pendingRegistrations.length + pendingBookingRequests.length + openSupportAlerts.length;
 
-  const isMobileAppActive = panel !== 'admin';
+  const recentAdminAlerts = useMemo(() => {
+    const items: {
+      id: string;
+      kind: 'registration' | 'booking' | 'support';
+      section: AdminSection;
+      title: string;
+      subtitle: string;
+      createdAtMs: number;
+    }[] = [
+      ...pendingRegistrations.map((v) => ({
+        id: `reg_${v.id}`,
+        kind: 'registration' as const,
+        section: 'approvals' as AdminSection,
+        title: `Registration: ${v.name}`,
+        subtitle: `${v.city} · Owner: ${v.ownerName || 'New submission'}`,
+        createdAtMs: v.createdAtMs,
+      })),
+      ...pendingBookingRequests.map((i) => ({
+        id: `bkg_${i.id}`,
+        kind: 'booking' as const,
+        section: 'bookings' as AdminSection,
+        title: `Booking Request: ${i.venueName}`,
+        subtitle: `${i.customerName} · ${formatShortDate(i.eventDate)} (${i.shift})`,
+        createdAtMs: i.createdAtMs,
+      })),
+      ...openSupportAlerts.map((m) => ({
+        id: `sup_${m.id}`,
+        kind: 'support' as const,
+        section: 'support' as AdminSection,
+        title: `Support: ${m.subject}`,
+        subtitle: `${m.userName} · ${m.category.replace('_', ' ')}`,
+        createdAtMs: m.createdAtMs,
+      })),
+    ];
+    return items.sort((a, b) => b.createdAtMs - a.createdAtMs).slice(0, 6);
+  }, [pendingRegistrations, pendingBookingRequests, openSupportAlerts]);
 
-  // Dedicated Mobile App Surface (Full 100dvh on phones, true 420x868 smartphone height on laptop preview)
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNotifOpen(false);
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [notifOpen]);
+
+  const activeBanners = useMemo<PromoBannerItem[]>(() => {
+    if (liveBanners.length === 0) return PROMO_BANNERS;
+    return liveBanners.map((b) => ({
+      id: b.id,
+      kicker: b.kicker,
+      title: b.title,
+      subtitle: b.subtitle,
+      cta: b.ctaLabel,
+      image: b.imageUrl,
+      action:
+        b.targetType === 'screen'
+          ? {
+              type: 'screen',
+              screen: b.targetValue === 'register' ? 'register' : 'calendar',
+            }
+          : {
+              type: 'category',
+              category: (VENUE_CATEGORIES.some((c) => c.value === b.targetValue)
+                ? b.targetValue
+                : 'wedding_banquet') as VenueCategory,
+            },
+    }));
+  }, [liveBanners]);
+
+  // Strict separation: Mobile (< 1024px) runs ONLY the App; Laptop (>= 1024px) runs ONLY the Admin Panel
+  const isMobileAppActive = !isDesktop;
+
+  // Dedicated Mobile App Surface (Full-screen 100dvh, mobile only)
   const mobileAppView = (
     <div className="flex flex-col items-center w-full">
-      <div className="relative flex flex-col w-full min-h-[100dvh] lg:min-h-0 lg:w-[420px] lg:h-[868px] bg-[#F8F5EF] lg:rounded-[44px] lg:border-[12px] lg:border-[#0D192B] lg:shadow-[0_24px_60px_-15px_rgba(13,25,43,0.38)] overflow-hidden">
+      <div className="relative flex flex-col w-full min-h-[100dvh] bg-[#F8F5EF] overflow-hidden">
         {/* Compact Navy Top Bar for Secondary Mobile Screens (Schedule / Register / Owner) */}
         {panel !== 'customer' && (
           <header className="shrink-0 mx-2 mt-2 bg-gradient-to-b from-[#14243A] to-[#1B2F4B] text-white rounded-[20px] border-2 border-[#A67C37] px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs">
@@ -876,20 +1108,6 @@ export default function App() {
           ref={mobileScrollRef}
           className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-20 lg:pb-4 min-w-0"
         >
-          {authError && (
-            <div className="px-4 pt-3">
-              <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between gap-2">
-                <span>{authError}</span>
-                <button
-                  type="button"
-                  onClick={() => setAuthError(null)}
-                  className="font-semibold underline shrink-0"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          )}
 
           {panel === 'customer' ? (
             <main className="space-y-4 pb-6 min-w-0 overflow-x-hidden">
@@ -1330,8 +1548,9 @@ export default function App() {
                     }}
                   />
 
-                  {/* 5 Smoothly Scrolling Right-to-Left Promotional Banners */}
+                  {/* Smoothly Scrolling Right-to-Left Promotional Banners (managed from Laptop Admin Panel) */}
                   <PromoBannerStrip
+                    banners={activeBanners}
                     onSelectBanner={(banner) => {
                       if (banner.action.type === 'category') {
                         const targetCat = banner.action.category;
@@ -1686,9 +1905,10 @@ export default function App() {
             </div>
           </div>
 
-          {/* 5 Smoothly Scrolling Right-to-Left Banners directly under Advanced Search */}
+          {/* Smoothly Scrolling Right-to-Left Banners directly under Advanced Search */}
           <PromoBannerStrip
             compact
+            banners={activeBanners}
             onSelectBanner={(banner) => {
               setFilterSheetOpen(false);
               if (banner.action.type === 'category') {
@@ -1724,18 +1944,7 @@ export default function App() {
         />
       )}
 
-      {/* Online Support Popup Window */}
-      {supportModalOpen && (
-        <SupportModal
-          user={user}
-          onSignIn={handleSignIn}
-          onClose={() => setSupportModalOpen(false)}
-        />
-      )}
       </div>
-      <p className="hidden lg:block text-center text-sm font-medium text-slate-600 mt-2.5">
-        Live app preview
-      </p>
     </div>
   );
 
@@ -1753,230 +1962,307 @@ export default function App() {
         </div>
       )}
 
-      {/* Laptop-Only Platform Switcher Header (>= 1024px) */}
-      <header className="hidden lg:block sticky top-0 z-40 bg-[#14243A] text-white border-b border-[#D5B477]/20">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
-          <button
-            type="button"
-            onClick={() => openMobileScreen('customer')}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
-          >
-            <PavilionLogoMark size="sm" inverted />
-            <span className="font-display text-xl font-semibold tracking-tight text-[#F8F5EF]">
-              Ronaq{' '}
-              <span className="font-urdu text-[0.92em] font-semibold text-[#D5B477]">
-                (<bdi lang="ur" dir="rtl">رونق</bdi>)
-              </span>
-            </span>
-          </button>
-
-          <nav className="flex items-center gap-6 text-sm font-medium" aria-label="Platform workspace">
-            <button
-              type="button"
-              onClick={() => {
-                if (panel === 'admin') setPanel('customer');
-              }}
-              className={`py-2 whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 border-b-2 transition-colors ${
-                isMobileAppActive
-                  ? 'border-[#D5B477] text-[#D5B477] font-semibold'
-                  : 'border-transparent text-slate-300 hover:text-white'
-              }`}
-            >
-              <Smartphone className="w-4 h-4" />
-              Mobile App
-            </button>
-            <button
-              type="button"
-              onClick={() => setPanel('admin')}
-              className={`py-2 whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 border-b-2 transition-colors ${
-                panel === 'admin'
-                  ? 'border-[#D5B477] text-[#D5B477] font-semibold'
-                  : 'border-transparent text-slate-300 hover:text-white'
-              }`}
-            >
-              <Laptop className="w-4 h-4" />
-              Admin Panel
-              {isAdmin && pendingApprovalsCount > 0 && (
-                <span className="ml-0.5 text-xs font-mono tabular-nums text-[#D5B477] font-semibold">
-                  ({pendingApprovalsCount})
-                </span>
-              )}
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            {user ? (
-              <div className="flex items-center gap-2.5">
-                <span className="text-xs font-medium text-slate-200 max-w-[160px] truncate">
-                  {user.displayName || user.email}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleSignOut()}
-                  className="h-9 px-3 rounded-lg border border-[#D5B477]/40 bg-white/10 text-xs font-medium text-[#F8F5EF] hover:bg-white/20 inline-flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Sign Out
-                </button>
+      {/* Global Firebase Auth Error Banner (visible across Mobile, Desktop, Admin Panel & Modals) */}
+      {authError && (
+        <div
+          role="alert"
+          className="sticky top-0 z-[60] bg-rose-50 border-b border-rose-200 text-rose-950 px-4 py-3 shadow-sm"
+        >
+          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-start gap-2.5 justify-between">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="text-xs leading-relaxed space-y-1.5 min-w-0">
+                <p className="font-semibold text-rose-900">Sign-in failed</p>
+                <p className="text-rose-800 break-words">{authError.message}</p>
+                {authError.unauthorizedDomain && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span className="text-rose-800">
+                      Add this domain under Firebase Console → Authentication → Settings → Authorized domains:
+                    </span>
+                    <code className="px-2 py-0.5 rounded bg-white border border-rose-200 font-mono text-[11px] text-rose-950 break-all">
+                      {authError.unauthorizedDomain}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDomain(authError.unauthorizedDomain!)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-rose-300 text-[11px] font-semibold text-rose-900 hover:bg-rose-100 transition-colors"
+                    >
+                      {copiedDomain ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-700" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          Copy domain
+                        </>
+                      )}
+                    </button>
+                    <a
+                      href={`https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/authentication/settings`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#14243A] text-[#F8F5EF] text-[11px] font-semibold hover:bg-[#1E3454] transition-colors"
+                    >
+                      Open Firebase Auth Settings
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                )}
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleSignIn()}
-                className="h-10 px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors whitespace-nowrap"
-              >
-                Sign In
-              </button>
-            )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setAuthError(null)}
+              className="self-end sm:self-start text-xs font-semibold text-rose-800 hover:text-rose-950 underline shrink-0"
+            >
+              Dismiss
+            </button>
           </div>
         </div>
-      </header>
+      )}
 
-      {/* Main Content: Full-Screen Mobile on phones (<1024px); Laptop Studio or Full Admin on laptop (>=1024px) */}
-      {isMobileAppActive ? (
-        <div className="flex-1 w-full lg:max-w-6xl lg:mx-auto lg:px-8 lg:py-5 lg:grid lg:grid-cols-12 lg:gap-10 lg:items-center">
-          {/* Laptop-Only Companion Controls & Admin Shortcut (Hidden on actual mobile devices) */}
-          <aside className="hidden lg:flex lg:col-span-5 flex-col gap-6">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#8C6A2B]">
-                Mobile App · Phone-First Experience
-              </p>
-              <h1 className="font-display text-3xl font-semibold text-[#14243A] leading-tight text-balance">
-                Customer App, Schedule & Owner Panel designed for Mobile
-              </h1>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Explore banquets, check monthly availability, register a banquet hall, and manage
-                dates in the interactive mobile app viewport. Open the Admin Panel for the
-                full-screen laptop dashboard.
-              </p>
+      {/* Dedicated Laptop Admin Console Header (shown ONLY on Laptop Admin view) */}
+      {!isMobileAppActive && desktopView === 'admin' && (
+        <header className="sticky top-0 z-40 bg-[#14243A] text-white border-b border-[#D5B477]/25">
+          <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
+            <div className="flex items-center gap-4 whitespace-nowrap shrink-0">
+              <button
+                type="button"
+                onClick={openLandingPage}
+                className="flex items-center gap-2.5 text-left hover:opacity-90 transition-opacity"
+              >
+                <PavilionLogoMark size="sm" inverted />
+                <span className="font-display text-xl font-semibold tracking-tight text-[#F8F5EF]">
+                  Ronaq{' '}
+                  <span className="font-urdu text-[0.92em] font-semibold text-[#D5B477]">
+                    (<bdi lang="ur" dir="rtl">رونق</bdi>)
+                  </span>
+                </span>
+              </button>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#D5B477]/90 border-l border-[#D5B477]/30 pl-3 inline-flex items-center gap-1.5">
+                <Laptop className="w-3.5 h-3.5" />
+                Admin Panel
+                {isAdmin && pendingApprovalsCount > 0 && (
+                  <span className="font-mono tabular-nums text-[#F8F5EF]">
+                    ({pendingApprovalsCount})
+                  </span>
+                )}
+              </span>
             </div>
 
-            {/* Interactive Screen Jump List */}
-            <div className="bg-white border border-[#E7DFD1] rounded-2xl divide-y divide-[#F0EAE0] overflow-hidden shadow-xs">
-              {(
-                [
-                  {
-                    id: 'customer',
-                    title: 'Customer App Home',
-                    sub: 'Search, 7 categories, Featured, Available & Popular feeds',
-                    icon: Compass,
-                    active: panel === 'customer',
-                  },
-                  {
-                    id: 'calendar',
-                    title: 'Monthly Schedule & Chart',
-                    sub: 'Dec 2026 & all 12 months of 2027: open, booked & blocked',
-                    icon: CalendarDays,
-                    active: panel === 'calendar',
-                  },
-                  {
-                    id: 'register',
-                    title: 'Register Your Banquet',
-                    sub: 'Basic info, Google Maps pin, capacity, shifts & pricing',
-                    icon: Plus,
-                    active: panel === 'owner' && ownerInitialTab === 'register',
-                  },
-                  {
-                    id: 'owner',
-                    title: 'Banquet Owner Panel',
-                    sub: 'Manage halls, approval status, calendar & booking leads',
-                    icon: Building2,
-                    active: panel === 'owner' && ownerInitialTab !== 'register',
-                  },
-                ] as const
-              ).map((item) => {
-                const Icon = item.icon;
-                return (
+            <div className="flex items-center gap-4 shrink-0">
+              {user && isAdmin && (
+                <div ref={notifRef} className="relative">
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => openMobileScreen(item.id)}
-                    className={`w-full px-4 py-3.5 flex items-center gap-3 text-left transition-colors ${
-                      item.active ? 'bg-[#F6EFE1]' : 'hover:bg-[#F8F5EF]'
-                    }`}
+                    aria-label={
+                      totalAdminAlerts > 0
+                        ? `Notifications (${totalAdminAlerts} pending)`
+                        : 'Notifications'
+                    }
+                    aria-expanded={notifOpen}
+                    onClick={() => {
+                      const next = !notifOpen;
+                      setNotifOpen(next);
+                      if (next) void refreshData();
+                    }}
+                    className="relative h-9 w-9 rounded-lg border border-[#D5B477]/35 bg-white/10 text-[#F8F5EF] hover:bg-white/20 hover:text-[#D5B477] flex items-center justify-center transition-colors"
                   >
-                    <span
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        item.active
-                          ? 'bg-[#14243A] text-[#D5B477]'
-                          : 'bg-[#F8F5EF] text-[#14243A]'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={`text-sm font-semibold ${
-                          item.active ? 'text-[#14243A]' : 'text-[#14243A]'
-                        }`}
-                      >
-                        {item.title}
-                      </p>
-                      <p className="text-xs text-slate-500 truncate">{item.sub}</p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-[#8C6A2B] shrink-0" />
+                    <Bell className="w-4 h-4" />
+                    {totalAdminAlerts > 0 && (
+                      <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center leading-none shadow-sm border border-[#14243A]">
+                        {totalAdminAlerts > 99 ? '99+' : totalAdminAlerts}
+                      </span>
+                    )}
                   </button>
-                );
-              })}
-            </div>
 
-            {/* Live Stats + Laptop Admin Panel Launch */}
-            <div className="bg-white border border-[#E7DFD1] rounded-2xl p-5 space-y-4 shadow-xs">
-              <div className="grid grid-cols-3 divide-x divide-[#F0EAE0] text-center">
-                <div className="px-2">
-                  <p className="text-lg font-bold font-mono tabular-nums text-[#14243A]">
-                    {catalogVenues.length}
-                  </p>
-                  <p className="text-[11px] text-slate-500">Banquets</p>
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2.5 w-[360px] max-w-[92vw] rounded-2xl bg-white border border-[#E7DFD1] shadow-2xl overflow-hidden z-50 text-slate-900">
+                      <div className="px-4 py-3 border-b border-[#F0EAE0] bg-[#FAF7F2] flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold text-[#14243A]">Notifications</p>
+                          <p className="text-[11px] text-slate-500">
+                            {totalAdminAlerts > 0
+                              ? `${totalAdminAlerts} item${totalAdminAlerts === 1 ? '' : 's'} waiting for review`
+                              : 'All queues are caught up'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void refreshData()}
+                          disabled={loadingData}
+                          title="Refresh notifications"
+                          className="h-8 w-8 rounded-lg border border-[#DFD6C5] bg-white text-[#14243A] hover:bg-[#F8F5EF] flex items-center justify-center disabled:opacity-50"
+                        >
+                          <RefreshCw
+                            className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`}
+                          />
+                        </button>
+                      </div>
+
+                      {/* Category Summary */}
+                      <div className="grid grid-cols-3 divide-x divide-[#F0EAE0] border-b border-[#F0EAE0] text-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdminInitialSection('approvals');
+                            setNotifOpen(false);
+                          }}
+                          className="py-2.5 px-2 hover:bg-[#FAF7F2] transition-colors"
+                        >
+                          <p className="text-base font-bold font-mono tabular-nums text-[#8C6A2B] leading-tight">
+                            {pendingRegistrations.length}
+                          </p>
+                          <p className="text-[10px] font-medium text-slate-600 mt-0.5 leading-tight">
+                            Registration
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdminInitialSection('bookings');
+                            setNotifOpen(false);
+                          }}
+                          className="py-2.5 px-2 hover:bg-[#FAF7F2] transition-colors"
+                        >
+                          <p className="text-base font-bold font-mono tabular-nums text-[#14243A] leading-tight">
+                            {pendingBookingRequests.length}
+                          </p>
+                          <p className="text-[10px] font-medium text-slate-600 mt-0.5 leading-tight">
+                            Bookings
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdminInitialSection('support');
+                            setNotifOpen(false);
+                          }}
+                          className="py-2.5 px-2 hover:bg-[#FAF7F2] transition-colors"
+                        >
+                          <p className="text-base font-bold font-mono tabular-nums text-rose-600 leading-tight">
+                            {openSupportAlerts.length}
+                          </p>
+                          <p className="text-[10px] font-medium text-slate-600 mt-0.5 leading-tight">
+                            Support
+                          </p>
+                        </button>
+                      </div>
+
+                      {/* Recent Alerts Feed */}
+                      <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                        {recentAdminAlerts.length === 0 ? (
+                          <div className="px-4 py-8 text-center space-y-1">
+                            <Bell className="w-6 h-6 text-slate-300 mx-auto" />
+                            <p className="text-xs font-medium text-slate-700">
+                              No new notifications
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              New Banquet Registrations, Booking Requests, and Support Messages will
+                              appear here.
+                            </p>
+                          </div>
+                        ) : (
+                          recentAdminAlerts.map((alert) => {
+                            const IconComp =
+                              alert.kind === 'registration'
+                                ? Clock
+                                : alert.kind === 'booking'
+                                  ? Inbox
+                                  : Headphones;
+                            const badgeClasses =
+                              alert.kind === 'registration'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : alert.kind === 'booking'
+                                  ? 'bg-[#F0F4FA] text-[#14243A] border-[#D7E0EE]'
+                                  : 'bg-rose-50 text-rose-700 border-rose-200';
+                            return (
+                              <button
+                                key={alert.id}
+                                type="button"
+                                onClick={() => {
+                                  setAdminInitialSection(alert.section);
+                                  setNotifOpen(false);
+                                }}
+                                className="w-full px-4 py-3 text-left hover:bg-[#FAF7F2] transition-colors flex items-start gap-3"
+                              >
+                                <span
+                                  className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${badgeClasses}`}
+                                >
+                                  <IconComp className="w-3.5 h-3.5" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-semibold text-slate-900 truncate">
+                                    {alert.title}
+                                  </p>
+                                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                                    {alert.subtitle}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div className="px-2">
-                  <p className="text-lg font-bold font-mono tabular-nums text-[#8C6A2B]">
-                    {totalOpenDays}
-                  </p>
-                  <p className="text-[11px] text-slate-500">Open Days</p>
-                </div>
-                <div className="px-2">
-                  <p className="text-lg font-bold font-mono tabular-nums text-amber-700">
-                    {pendingApprovalsCount}
-                  </p>
-                  <p className="text-[11px] text-slate-500">Pending</p>
-                </div>
-              </div>
+              )}
 
               <button
                 type="button"
-                onClick={() => setPanel('admin')}
-                className="w-full h-11 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors inline-flex items-center justify-center gap-2 shadow-xs"
+                onClick={openLandingPage}
+                className="text-xs font-medium text-[#F8F5EF]/80 hover:text-[#D5B477] hover:underline underline-offset-4 transition-colors whitespace-nowrap"
               >
-                <Laptop className="w-4 h-4" />
-                Open Laptop Admin Panel
+                Back to Website
               </button>
+              {user ? (
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-medium text-slate-200 max-w-[200px] truncate">
+                    {user.displayName || user.email}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut()}
+                    className="h-9 px-3 rounded-lg border border-[#D5B477]/40 bg-white/10 text-xs font-medium text-[#F8F5EF] hover:bg-white/20 inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleSignIn()}
+                  className="h-10 px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors whitespace-nowrap"
+                >
+                  Sign In
+                </button>
+              )}
             </div>
-          </aside>
+          </div>
+        </header>
+      )}
 
-          {/* Interactive Mobile App Viewport (Edge-to-Edge on Mobile, 412px Device Frame on Laptop) */}
-          <div className="w-full lg:col-span-7 flex justify-center">{mobileAppView}</div>
-        </div>
-      ) : (
-        /* Full-Width Laptop Admin Console */
+      {/* Mobile (<1024px): Mobile App only | Laptop (>=1024px): Landing Page connected to Admin Panel */}
+      {isMobileAppActive ? (
+        <div className="flex-1 w-full">{mobileAppView}</div>
+      ) : desktopView === 'landing' ? (
         <div className="flex-1">
-          <AdminPanel
+          <LandingPage
+            venues={catalogVenues}
+            banners={liveBanners}
             user={user}
-            isAdmin={isAdmin}
-            allVenues={managedVenues}
-            allSlots={liveSlots}
-            allInquiries={ownerInquiries}
             onSignIn={handleSignIn}
-            onRefreshData={refreshData}
-            onPreviewVenue={(venue) => {
+            onOpenVenue={(venue) => {
               setSelectedInitialDate(undefined);
               setSelectedVenue(venue);
             }}
-            onNavigateCustomer={() => openMobileScreen('customer')}
-            onNavigateOwner={() => openMobileScreen('owner')}
+            onOpenAdmin={openAdminConsole}
           />
 
-          {/* Full-screen modal preview when invoked from Laptop Admin Panel */}
           {selectedVenue && (
             <VenueDetailModal
               venue={selectedVenue}
@@ -1997,6 +2283,66 @@ export default function App() {
             />
           )}
         </div>
+      ) : (
+        <div className="flex-1">
+          <AdminPanel
+            user={user}
+            isAdmin={isAdmin}
+            allVenues={managedVenues}
+            allSlots={liveSlots}
+            allInquiries={ownerInquiries}
+            initialSection={adminInitialSection}
+            activeSection={adminInitialSection}
+            onSectionChange={setAdminInitialSection}
+            onSupportMessagesChange={setAdminSupportMessages}
+            onSignIn={handleSignIn}
+            onRefreshData={refreshData}
+            onPreviewVenue={(venue) => {
+              setSelectedInitialDate(undefined);
+              setSelectedVenue(venue);
+            }}
+          />
+
+          {/* Full-screen venue preview modal when invoked from Laptop Admin Panel */}
+          {selectedVenue && (
+            <VenueDetailModal
+              venue={selectedVenue}
+              slots={catalogSlots}
+              user={user}
+              onSignIn={handleSignIn}
+              onClose={() => {
+                setSelectedVenue(null);
+                setSelectedInitialDate(undefined);
+              }}
+              onInquiryCreated={() => {
+                void refreshData();
+              }}
+              onReviewCreated={() => {
+                void refreshData();
+              }}
+              initialDate={selectedInitialDate}
+            />
+          )}
+        </div>
+      )}
+      {/* Global Floating Go to Top & Online Support Buttons */}
+      <FloatingActions
+        scrollContainerRef={isMobileAppActive ? mobileScrollRef : undefined}
+        offsetBottomForNav={isMobileAppActive}
+        onOpenSupport={
+          isMobileAppActive || desktopView === 'landing'
+            ? () => setSupportModalOpen(true)
+            : undefined
+        }
+      />
+
+      {/* Global Online Support Modal (works on both Mobile App and Desktop Landing Page) */}
+      {supportModalOpen && (
+        <SupportModal
+          user={user}
+          onSignIn={handleSignIn}
+          onClose={() => setSupportModalOpen(false)}
+        />
       )}
     </div>
   );

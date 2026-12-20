@@ -183,4 +183,81 @@ export interface SupportMessage {
   updatedAtMs: number;
 }
 
+export type BannerTargetType = 'category' | 'screen';
+
+export interface PromoBanner {
+  id: string;
+  kicker: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  imageUrl: string;
+  targetType: BannerTargetType;
+  targetValue: string;
+  sortOrder: number;
+  active: boolean;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export type FundaCategory =
+  | 'registration_fee'
+  | 'commission'
+  | 'subscription'
+  | 'payout'
+  | 'expense'
+  | 'other';
+
+export type FundaDirection = 'inflow' | 'outflow';
+export type FundaStatus = 'paid' | 'pending' | 'refunded';
+export type FundaPaymentMethod =
+  | 'bank_transfer'
+  | 'cash'
+  | 'jazzcash'
+  | 'easypaisa'
+  | 'card'
+  | 'other';
+
+export interface FundaEntry {
+  id: string;
+  title: string;
+  category: FundaCategory;
+  direction: FundaDirection;
+  amount: number;
+  status: FundaStatus;
+  venueName: string;
+  ownerName: string;
+  paymentMethod: FundaPaymentMethod;
+  entryDate: string; // YYYY-MM-DD
+  note: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export type ActivityLogModule =
+  | 'availability'
+  | 'venue'
+  | 'booking'
+  | 'funds'
+  | 'banner'
+  | 'support'
+  | 'system';
+
+export interface ActivityLogEntry {
+  id: string;
+  module: ActivityLogModule;
+  action: string;
+  actorId: string;
+  actorEmail: string;
+  actorName: string;
+  venueId: string;
+  venueName: string;
+  targetDate: string; // YYYY-MM-DD or ''
+  shift: 'day' | 'night' | 'none';
+  previousStatus: string;
+  newStatus: string;
+  note: string;
+  createdAtMs: number;
+}
+
 export type AppPanel = 'customer' | 'calendar' | 'owner' | 'admin';

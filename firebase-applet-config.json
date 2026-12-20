@@ -1,12 +1,12 @@
 {
-  "projectId": "stoked-semiotics-kk4jk",
-  "appId": "1:540962925719:web:ee46098b95b0c254df8dd2",
-  "apiKey": "AIzaSyAV6QIqLWS7C-ANl2SXdY7q2k9NbCNvZrU",
-  "authDomain": "stoked-semiotics-kk4jk.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-b72185bb-c707-4d9b-82c4-5fb405ee17c4",
-  "storageBucket": "stoked-semiotics-kk4jk.firebasestorage.app",
-  "messagingSenderId": "540962925719",
+  "projectId": "gen-lang-client-0658779700",
+  "appId": "1:507428043401:web:e8f8e80b82f1cdf6a6a458",
+  "apiKey": "AIzaSyBO9IOk1O60PASQedlTUOJrvbY5BNcF4nM",
+  "authDomain": "gen-lang-client-0658779700.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-ronaq-e60a4e74-61ac-46a4-8ad4-d5f9be8d571c",
+  "storageBucket": "gen-lang-client-0658779700.firebasestorage.app",
+  "messagingSenderId": "507428043401",
   "measurementId": "",
-  "oAuthClientId": "540962925719-l250o8d8gffbfr3051fa212on70lfhph.apps.googleusercontent.com",
+  "oAuthClientId": "507428043401-0p08drbsovga9ms065ofals4rlsns9g1.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   Bar,
@@ -10,34 +10,44 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  Bell,
   Building2,
   Calendar,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
+  CreditCard,
   Eye,
+  FileText,
   Headphones,
+  Image as ImageIcon,
   Inbox,
   Laptop,
   LayoutDashboard,
   Pencil,
-  Plus,
+  RotateCcw,
   Search,
   Send,
+  Settings,
   ShieldCheck,
   Sparkles,
   Star,
+  Tag,
   Trash2,
+  UserCheck,
   Users,
-  XCircle,
+  Wallet,
 } from 'lucide-react';
 import {
+  ActivityLogEntry,
   ApprovalStatus,
   AvailabilitySlot,
   BookingInquiry,
-  EventShift,
+  FundaEntry,
   InquiryStatus,
+  PromoBanner,
   SupportMessage,
   SupportStatus,
   UserProfile,
@@ -47,41 +57,69 @@ import {
 import { CATEGORY_LABEL, SEATING_LABEL, SHIFT_LABEL } from '../data/showcase';
 import {
   formatCurrency,
-  formatMonthLabel,
   formatShortDate,
-  getDaysInMonth,
-  getFirstWeekdayOfMonth,
   getMonthlyChartSeries,
-  getVenueDaySlots,
-  pad2,
-  parseMonthKey,
-  shiftMonthKey,
-  venueSupportsShift,
-  WEEKDAYS,
 } from '../lib/dateUtils';
 import {
   adminModerateVenue,
-  createVenue,
   deleteSupportMessage,
   deleteVenue,
+  fetchActivityLogs,
+  fetchAllBanners,
+  fetchAllFundEntries,
   fetchAllSupportMessages,
   fetchAllUsers,
   fetchVenuePrivateContact,
-  removeAvailabilitySlot,
   seedSampleVenuesToFirestore,
-  updateInquiryDecision,
   updateSupportMessageAdmin,
   updateUserRole,
   updateVenue,
-  upsertAvailabilitySlot,
   VenueFormInput,
 } from '../lib/firestoreService';
 import { VenueMapPreview } from './MapLocationPicker';
 import { VenueForm } from './VenueForm';
 import { VenueImage } from './VenueImage';
 import { SUPPORT_CATEGORY_LABELS } from './SupportModal';
+import { ManageBannersSection } from './ManageBannersSection';
+import { ManageFundaSection } from './ManageFundaSection';
+import { AdminAvailabilityCalendar } from './AdminAvailabilityCalendar';
+import {
+  ActivityLogsSection,
+  CategoriesSection,
+  ComplaintsSection,
+  GeneralSettingsSection,
+  NotificationsCenterSection,
+  PaymentsSection,
+  RefundsSection,
+  RevenueReportsSection,
+  ReviewsSection,
+  RolesPermissionsSection,
+  TermsPoliciesSection,
+  VerificationSection,
+} from './AdminExtraSections';
 
-type AdminSection = 'overview' | 'approvals' | 'listings' | 'users' | 'bookings' | 'support';
+export type AdminSection =
+  | 'overview'
+  | 'approvals'
+  | 'bookings'
+  | 'listings'
+  | 'calendar'
+  | 'funda'
+  | 'payments'
+  | 'refunds'
+  | 'revenue'
+  | 'banners'
+  | 'categories'
+  | 'users'
+  | 'reviews'
+  | 'verification'
+  | 'notifications'
+  | 'support'
+  | 'complaints'
+  | 'roles'
+  | 'policies'
+  | 'settings'
+  | 'logs';
 
 interface AdminPanelProps {
   user: User | null;
@@ -89,11 +127,15 @@ interface AdminPanelProps {
   allVenues: Venue[];
   allSlots: AvailabilitySlot[];
   allInquiries: BookingInquiry[];
+  initialSection?: AdminSection;
+  activeSection?: AdminSection;
+  onSectionChange?: (section: AdminSection) => void;
+  onSupportMessagesChange?: (messages: SupportMessage[]) => void;
   onSignIn: () => Promise<void>;
   onRefreshData: () => Promise<void>;
   onPreviewVenue: (venue: Venue) => void;
-  onNavigateCustomer: () => void;
-  onNavigateOwner: () => void;
+  onNavigateCustomer?: () => void;
+  onNavigateOwner?: () => void;
 }
 
 export function AdminPanel({
@@ -102,13 +144,32 @@ export function AdminPanel({
   allVenues,
   allSlots,
   allInquiries,
+  initialSection = 'overview',
+  activeSection,
+  onSectionChange,
+  onSupportMessagesChange,
   onSignIn,
   onRefreshData,
   onPreviewVenue,
   onNavigateCustomer,
   onNavigateOwner,
 }: AdminPanelProps) {
-  const [section, setSection] = useState<AdminSection>('overview');
+  const [internalSection, setInternalSection] = useState<AdminSection>(
+    activeSection ?? initialSection,
+  );
+  const section = activeSection ?? internalSection;
+  const setSection = (next: AdminSection) => {
+    setInternalSection(next);
+    onSectionChange?.(next);
+  };
+
+  useEffect(() => {
+    if (activeSection) {
+      setInternalSection(activeSection);
+    } else {
+      setInternalSection(initialSection);
+    }
+  }, [activeSection, initialSection]);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [supportMessages, setSupportMessages] = useState<SupportMessage[]>([]);
@@ -117,13 +178,18 @@ export function AdminPanel({
   const [supportDrafts, setSupportDrafts] = useState<
     Record<string, { status: SupportStatus; reply: string }>
   >({});
+  const [bannersList, setBannersList] = useState<PromoBanner[]>([]);
+  const [loadingBanners, setLoadingBanners] = useState(false);
+  const [fundEntries, setFundEntries] = useState<FundaEntry[]>([]);
+  const [loadingFunda, setLoadingFunda] = useState(false);
+  const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
 
-  // Venue editing / creating state
+  // Venue editing state (registration is performed strictly on the mobile app)
   const [editingVenue, setEditingVenue] = useState<Venue | null>(null);
   const [editingPrivateContact, setEditingPrivateContact] = useState<VenuePrivateContact | null>(
     null,
   );
-  const [showCreateForm, setShowCreateForm] = useState(false);
 
   // Approvals inspection state
   const [expandedApprovalId, setExpandedApprovalId] = useState<string | null>(null);
@@ -131,21 +197,19 @@ export function AdminPanel({
     Record<string, VenuePrivateContact | null>
   >({});
   const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({});
-  const [approvalFilter, setApprovalFilter] = useState<'pending' | 'rejected'>('pending');
+  const [approvalFilter, setApprovalFilter] = useState<'pending' | 'approved' | 'rejected'>(
+    'pending',
+  );
 
   // Listings filter & delete confirm
   const [listingSearch, setListingSearch] = useState('');
   const [listingStatusFilter, setListingStatusFilter] = useState<'all' | ApprovalStatus>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // Bookings & calendar sub-view
-  const [bookingsSubTab, setBookingsSubTab] = useState<'inquiries' | 'calendar'>('inquiries');
-  const [quoteEdits, setQuoteEdits] = useState<Record<string, { amount: string; notes: string }>>(
-    {},
-  );
-  const [calVenueId, setCalVenueId] = useState<string>(allVenues[0]?.id || '');
-  const [calMonth, setCalMonth] = useState('2026-12');
-  const [calEventLabel, setCalEventLabel] = useState('Confirmed Event');
+  // Booking monitor state (read-only monitoring — owners confirm on mobile)
+  const [bookingSearch, setBookingSearch] = useState('');
+  const [bookingStatusFilter, setBookingStatusFilter] = useState<'all' | InquiryStatus>('all');
+  const [expandedBookingId, setExpandedBookingId] = useState<string | null>(null);
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -154,12 +218,6 @@ export function AdminPanel({
     setToast({ kind, text });
     setTimeout(() => setToast(null), 4500);
   };
-
-  useEffect(() => {
-    if (!calVenueId && allVenues.length > 0) {
-      setCalVenueId(allVenues[0].id);
-    }
-  }, [allVenues, calVenueId]);
 
   const loadUsers = async () => {
     if (!user || !isAdmin) return;
@@ -180,6 +238,7 @@ export function AdminPanel({
     try {
       const list = await fetchAllSupportMessages();
       setSupportMessages(list);
+      onSupportMessagesChange?.(list);
     } catch {
       // handled silently
     } finally {
@@ -187,10 +246,52 @@ export function AdminPanel({
     }
   };
 
+  const loadBanners = async () => {
+    if (!user || !isAdmin) return;
+    setLoadingBanners(true);
+    try {
+      const list = await fetchAllBanners();
+      setBannersList(list);
+    } catch {
+      // handled silently
+    } finally {
+      setLoadingBanners(false);
+    }
+  };
+
+  const loadFunda = async () => {
+    if (!user || !isAdmin) return;
+    setLoadingFunda(true);
+    try {
+      const list = await fetchAllFundEntries();
+      setFundEntries(list);
+    } catch {
+      // handled silently
+    } finally {
+      setLoadingFunda(false);
+    }
+  };
+
+  const loadActivityLogs = async () => {
+    if (!user || !isAdmin) return;
+    setLoadingLogs(true);
+    try {
+      const list = await fetchActivityLogs(150);
+      setActivityLogs(list);
+    } catch {
+      // handled silently
+    } finally {
+      setLoadingLogs(false);
+    }
+  };
+
   useEffect(() => {
     if (user && isAdmin) {
       void loadUsers();
       void loadSupportMessages();
+      void loadBanners();
+      void loadFunda();
+      void loadActivityLogs();
     }
   }, [user, isAdmin]);
 
@@ -200,6 +301,10 @@ export function AdminPanel({
   );
   const rejectedVenues = useMemo(
     () => allVenues.filter((v) => v.approvalStatus === 'rejected'),
+    [allVenues],
+  );
+  const approvedVenues = useMemo(
+    () => allVenues.filter((v) => v.approvalStatus === 'approved'),
     [allVenues],
   );
   const approvedLiveVenues = useMemo(
@@ -214,6 +319,20 @@ export function AdminPanel({
     () => supportMessages.filter((m) => m.status !== 'resolved').length,
     [supportMessages],
   );
+  const activeBannersCount = useMemo(
+    () => bannersList.filter((b) => b.active).length,
+    [bannersList],
+  );
+  const fundaBalance = useMemo(() => {
+    let collected = 0;
+    let outflow = 0;
+    for (const item of fundEntries) {
+      if (item.status !== 'paid') continue;
+      if (item.direction === 'inflow') collected += item.amount;
+      else outflow += item.amount;
+    }
+    return { collected, outflow, net: collected - outflow };
+  }, [fundEntries]);
   const filteredSupportMessages = useMemo(
     () =>
       supportFilter === 'all'
@@ -299,24 +418,17 @@ export function AdminPanel({
       const priv = await fetchVenuePrivateContact(venue.id);
       setEditingPrivateContact(priv);
       setEditingVenue(venue);
-      setShowCreateForm(false);
     } finally {
       setBusyKey(null);
     }
   };
 
   const handleSaveVenue = async (input: VenueFormInput) => {
-    if (!user) return;
-    if (editingVenue) {
-      await updateVenue(editingVenue.id, editingVenue.ownerId, input);
-      showToast('ok', `Updated "${input.name}".`);
-      setEditingVenue(null);
-      setEditingPrivateContact(null);
-    } else {
-      await createVenue(user.uid, input, true);
-      showToast('ok', `Created & published "${input.name}".`);
-      setShowCreateForm(false);
-    }
+    if (!user || !editingVenue) return;
+    await updateVenue(editingVenue.id, editingVenue.ownerId, input);
+    showToast('ok', `Updated "${input.name}".`);
+    setEditingVenue(null);
+    setEditingPrivateContact(null);
     await onRefreshData();
   };
 
@@ -368,83 +480,148 @@ export function AdminPanel({
     }
   };
 
-  const handleInquiryDecision = async (inquiry: BookingInquiry, status: InquiryStatus) => {
-    const edit = quoteEdits[inquiry.id];
-    const amount = edit ? Number(edit.amount) || 0 : inquiry.quotedAmount;
-    const notes = edit ? edit.notes : inquiry.ownerNotes;
-    setBusyKey(`inq_${inquiry.id}`);
-    try {
-      await updateInquiryDecision({ inquiry, status, quotedAmount: amount, ownerNotes: notes });
-      await onRefreshData();
-      showToast(
-        'ok',
-        status === 'confirmed'
-          ? `Booking confirmed & calendar slot locked for ${inquiry.venueName}.`
-          : `Inquiry updated (${status}).`,
-      );
-    } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Could not update inquiry.');
-    } finally {
-      setBusyKey(null);
+  const bookingCounts = useMemo(() => {
+    let pending = 0;
+    let confirmed = 0;
+    let declinedOrCancelled = 0;
+    for (const inq of allInquiries) {
+      if (inq.status === 'pending') pending += 1;
+      else if (inq.status === 'confirmed') confirmed += 1;
+      else declinedOrCancelled += 1;
     }
-  };
+    return {
+      total: allInquiries.length,
+      pending,
+      confirmed,
+      closed: declinedOrCancelled,
+    };
+  }, [allInquiries]);
 
-  const activeCalVenue = allVenues.find((v) => v.id === calVenueId) || null;
+  const filteredBookings = useMemo(() => {
+    const q = bookingSearch.trim().toLowerCase();
+    return [...allInquiries]
+      .sort((a, b) => b.createdAtMs - a.createdAtMs)
+      .filter((inq) => {
+        if (bookingStatusFilter !== 'all' && inq.status !== bookingStatusFilter) return false;
+        if (!q) return true;
+        return (
+          inq.venueName.toLowerCase().includes(q) ||
+          inq.customerName.toLowerCase().includes(q) ||
+          inq.customerPhone.toLowerCase().includes(q) ||
+          inq.customerEmail.toLowerCase().includes(q) ||
+          inq.eventType.toLowerCase().includes(q)
+        );
+      });
+  }, [allInquiries, bookingSearch, bookingStatusFilter]);
 
-  const handleToggleSlot = async (date: string, shift: EventShift, isCurrentlyBooked: boolean) => {
-    if (!activeCalVenue) return;
-    setBusyKey(`slot_${date}_${shift}`);
-    try {
-      if (isCurrentlyBooked) {
-        await removeAvailabilitySlot(activeCalVenue.id, date, shift);
-      } else {
-        await upsertAvailabilitySlot({
-          venueId: activeCalVenue.id,
-          ownerId: activeCalVenue.ownerId,
-          date,
-          shift,
-          status: 'booked',
-          eventType: calEventLabel.trim() || 'Confirmed Event',
-        });
-      }
-      await onRefreshData();
-    } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Could not update calendar.');
-    } finally {
-      setBusyKey(null);
-    }
-  };
+  const totalAlertsCount = pendingVenues.length + pendingInquiries.length + openSupportCount;
+  const complaintsCount = supportMessages.filter(
+    (m) =>
+      m.status !== 'resolved' &&
+      (m.category === 'booking_issue' || m.category === 'pricing_payment' || m.category === 'other'),
+  ).length;
 
-  const { year: calYear, monthIndex0: calMonthIdx0 } = parseMonthKey(calMonth);
-  const calDaysInMonth = getDaysInMonth(calYear, calMonthIdx0);
-  const calFirstWeekday = getFirstWeekdayOfMonth(calYear, calMonthIdx0);
-
-  const navItems: {
-    id: AdminSection;
-    label: string;
-    icon: typeof LayoutDashboard;
-    badge?: number;
+  const navGroups: {
+    heading: string;
+    items: {
+      id: AdminSection;
+      label: string;
+      icon: typeof LayoutDashboard;
+      badge?: number;
+      badgeText?: string;
+    }[];
   }[] = [
-    { id: 'overview', label: 'Overview & Analytics', icon: LayoutDashboard },
     {
-      id: 'approvals',
-      label: 'Pending Approvals',
-      icon: Clock,
-      badge: pendingVenues.length > 0 ? pendingVenues.length : undefined,
+      heading: 'MAIN',
+      items: [
+        { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+        {
+          id: 'approvals',
+          label: 'Banquet Registration',
+          icon: Clock,
+          badge: pendingVenues.length > 0 ? pendingVenues.length : undefined,
+          badgeText: pendingVenues.length > 0 ? `Pending ${pendingVenues.length}` : 'Pending',
+        },
+        {
+          id: 'bookings',
+          label: 'Bookings',
+          icon: Inbox,
+          badge: pendingInquiries.length > 0 ? pendingInquiries.length : undefined,
+        },
+        {
+          id: 'listings',
+          label: 'All Banquets',
+          icon: Building2,
+          badge: allVenues.length || undefined,
+        },
+        { id: 'calendar', label: 'Availability Calendar', icon: Calendar },
+      ],
     },
-    { id: 'listings', label: 'All Banquets', icon: Building2, badge: allVenues.length || undefined },
-    { id: 'users', label: 'Users', icon: Users, badge: usersList.length || undefined },
     {
-      id: 'bookings',
-      label: 'Bookings & Calendar',
-      icon: Inbox,
-      badge: pendingInquiries.length > 0 ? pendingInquiries.length : undefined,
+      heading: 'FINANCIAL MANAGEMENT',
+      items: [
+        {
+          id: 'funda',
+          label: 'Manage Funds',
+          icon: Wallet,
+          badge: fundEntries.length > 0 ? fundEntries.length : undefined,
+        },
+        { id: 'payments', label: 'Payments & Transactions', icon: CreditCard },
+        { id: 'refunds', label: 'Refunds & Cancellations', icon: RotateCcw },
+        { id: 'revenue', label: 'Revenue & Reports', icon: BarChart3 },
+      ],
     },
     {
-      id: 'support',
-      label: 'Support Messages',
-      icon: Headphones,
-      badge: openSupportCount > 0 ? openSupportCount : undefined,
+      heading: 'PLATFORM MANAGEMENT',
+      items: [
+        {
+          id: 'banners',
+          label: 'Manage Banners',
+          icon: ImageIcon,
+          badge: activeBannersCount > 0 ? activeBannersCount : undefined,
+        },
+        { id: 'categories', label: 'Banquet Categories', icon: Tag },
+        {
+          id: 'users',
+          label: 'Users & Owners',
+          icon: Users,
+          badge: usersList.length || undefined,
+        },
+        { id: 'reviews', label: 'Reviews & Ratings', icon: Star },
+        { id: 'verification', label: 'Verification Management', icon: UserCheck },
+        {
+          id: 'notifications',
+          label: 'Notifications',
+          icon: Bell,
+          badge: totalAlertsCount > 0 ? totalAlertsCount : undefined,
+        },
+      ],
+    },
+    {
+      heading: 'COMMUNICATION',
+      items: [
+        {
+          id: 'support',
+          label: 'Support Messages',
+          icon: Headphones,
+          badge: openSupportCount > 0 ? openSupportCount : undefined,
+        },
+        {
+          id: 'complaints',
+          label: 'Complaints & Disputes',
+          icon: AlertTriangle,
+          badge: complaintsCount > 0 ? complaintsCount : undefined,
+        },
+      ],
+    },
+    {
+      heading: 'SYSTEM SETTINGS',
+      items: [
+        { id: 'roles', label: 'Admin Roles & Permissions', icon: ShieldCheck },
+        { id: 'policies', label: 'Terms & Policies', icon: FileText },
+        { id: 'settings', label: 'General Settings', icon: Settings },
+        { id: 'logs', label: 'Activity Logs', icon: Activity },
+      ],
     },
   ];
 
@@ -487,30 +664,36 @@ export function AdminPanel({
             Admin Panel Is for Laptop & Desktop
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Approving banquet registrations, moderating users, and auditing global bookings require
-            a laptop or desktop display (1024px or wider).
+            Managing Banquet Registration, Funda ledger, Banners, and the Dashboard requires a
+            laptop or desktop screen (1024px or wider).
           </p>
         </div>
-        <div className="flex flex-col gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={onNavigateOwner}
-            className="min-h-[44px] w-full rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors"
-          >
-            Open Banquet Owner Panel
-          </button>
-          <button
-            type="button"
-            onClick={onNavigateCustomer}
-            className="min-h-[44px] w-full rounded-xl border border-[#DFD6C5] bg-white text-[#14243A] text-sm font-medium hover:bg-[#F8F5EF] transition-colors"
-          >
-            Return to Customer App
-          </button>
-        </div>
+        {(onNavigateOwner || onNavigateCustomer) && (
+          <div className="flex flex-col gap-2.5 pt-2">
+            {onNavigateOwner && (
+              <button
+                type="button"
+                onClick={onNavigateOwner}
+                className="min-h-[44px] w-full rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors"
+              >
+                Open Banquet Owner Panel
+              </button>
+            )}
+            {onNavigateCustomer && (
+              <button
+                type="button"
+                onClick={onNavigateCustomer}
+                className="min-h-[44px] w-full rounded-xl border border-[#DFD6C5] bg-white text-[#14243A] text-sm font-medium hover:bg-[#F8F5EF] transition-colors"
+              >
+                Return to Mobile App
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Desktop / Laptop Admin Console (>= 1024px) */}
-      <div className="hidden lg:flex min-h-[calc(100vh-64px)] bg-[#F8F5EF]">
+      <div className="hidden lg:flex h-[calc(100vh-64px)] overflow-hidden bg-[#F8F5EF]">
         {!user ? (
           <div className="flex-1 flex items-center justify-center p-10">
             <div className="max-w-md w-full bg-white border border-[#E7DFD1] rounded-2xl p-8 text-center space-y-5 shadow-xs">
@@ -550,93 +733,91 @@ export function AdminPanel({
               </h1>
               <p className="text-sm text-slate-600">
                 Signed in as <span className="font-medium text-[#14243A]">{user.email}</span>.
-                Platform moderation is restricted to verified Ronaq (رونق) administrators. Venue owners
-                can register and manage their own halls from the Owner Panel.
+                This laptop console is restricted to verified Ronaq (رونق) administrators. Please
+                sign out and sign in with an administrator Google account, or open the Ronaq app on
+                a mobile device.
               </p>
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={onNavigateOwner}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454]"
-                >
-                  Go to Owner Panel
-                </button>
-                <button
-                  type="button"
-                  onClick={onNavigateCustomer}
-                  className="min-h-[44px] px-5 rounded-xl border border-[#DFD6C5] bg-white text-[#14243A] text-sm font-medium hover:bg-[#F8F5EF]"
-                >
-                  Explore Venues
-                </button>
-              </div>
             </div>
           </div>
         ) : (
           <>
             {/* Fixed Left Sidebar */}
-            <aside className="w-64 shrink-0 bg-white border-r border-[#E7DFD1] flex flex-col">
-              <div className="px-5 py-5 border-b border-[#F0EAE0]">
-                <p className="text-xs font-semibold text-[#8C6A2B]">Laptop Console</p>
+            <aside className="w-64 shrink-0 h-full bg-white border-r border-[#E7DFD1] flex flex-col overflow-hidden">
+              <div className="px-5 py-4 border-b border-[#F0EAE0] shrink-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8C6A2B]">
+                  Laptop Console
+                </p>
                 <h2 className="font-display text-xl font-semibold text-[#14243A] mt-0.5">
                   Admin Panel
                 </h2>
-                <p className="text-xs text-slate-500 mt-1 truncate">{user.email}</p>
+                <p className="text-[11px] font-medium text-slate-600 mt-1">Administrator Account</p>
+                <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
               </div>
 
-              <nav className="p-3 space-y-1 flex-1">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = section === item.id && !editingVenue && !showCreateForm;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setSection(item.id);
-                        setEditingVenue(null);
-                        setShowCreateForm(false);
-                      }}
-                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                        active
-                          ? 'bg-[#14243A] text-[#D5B477]'
-                          : 'text-[#14243A]/80 hover:bg-[#F8F5EF]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span>{item.label}</span>
-                      </span>
-                      {item.badge !== undefined && (
-                        <span
-                          className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-md ${
+              <nav className="p-3 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                {navGroups.map((group) => (
+                  <div key={group.heading} className="space-y-0.5">
+                    <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      {group.heading}
+                    </p>
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = section === item.id && !editingVenue;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setSection(item.id);
+                            setEditingVenue(null);
+                          }}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors text-left ${
                             active
-                              ? 'bg-[#D5B477]/20 text-[#D5B477]'
-                              : item.id === 'approvals'
-                                ? 'bg-[#F6EFE1] text-[#8C6A2B]'
-                                : 'bg-[#F8F5EF] text-slate-600'
+                              ? 'bg-[#14243A] text-[#D5B477]'
+                              : 'text-[#14243A]/80 hover:bg-[#F8F5EF]'
                           }`}
                         >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <Icon className="w-4 h-4 shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {item.badgeText ? (
+                            <span
+                              className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-md shrink-0 ${
+                                active
+                                  ? 'bg-[#D5B477]/20 text-[#D5B477]'
+                                  : pendingVenues.length > 0
+                                    ? 'bg-[#F6EFE1] text-[#8C6A2B]'
+                                    : 'bg-[#F8F5EF] text-slate-500'
+                              }`}
+                            >
+                              {item.badgeText}
+                            </span>
+                          ) : (
+                            item.badge !== undefined && (
+                              <span
+                                className={`text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded-md shrink-0 ${
+                                  active
+                                    ? 'bg-[#D5B477]/20 text-[#D5B477]'
+                                    : 'bg-[#F8F5EF] text-slate-600'
+                                }`}
+                              >
+                                {item.badge}
+                              </span>
+                            )
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
               </nav>
 
-              <div className="p-4 border-t border-[#F0EAE0] space-y-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingVenue(null);
-                    setEditingPrivateContact(null);
-                    setShowCreateForm(true);
-                  }}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#D5B477] text-[#14243A] text-xs font-bold hover:bg-[#C4A05D] flex items-center justify-center gap-1.5 transition-colors shadow-xs"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add New Banquet
-                </button>
+              <div className="p-4 border-t border-[#F0EAE0] space-y-2.5">
+                <p className="text-[11px] leading-snug text-slate-500 px-1">
+                  New banquets are registered via the mobile app. Review &amp; approve submissions
+                  here.
+                </p>
                 <button
                   type="button"
                   disabled={busyKey === 'seed'}
@@ -650,7 +831,7 @@ export function AdminPanel({
             </aside>
 
             {/* Main Admin Content Area */}
-            <main className="flex-1 min-w-0 p-8 space-y-6">
+            <main className="flex-1 min-w-0 h-full overflow-y-auto overscroll-contain p-8 space-y-6">
               {toast && (
                 <div
                   role="status"
@@ -671,16 +852,17 @@ export function AdminPanel({
                 </div>
               )}
 
-              {/* Create / Edit Venue Form */}
-              {(showCreateForm || editingVenue) ? (
+              {/* Edit Venue Form (registration is mobile-only) */}
+              {editingVenue ? (
                 <div className="max-w-4xl space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <h1 className="font-display text-2xl font-semibold text-slate-900">
-                        {editingVenue ? `Edit Banquet: ${editingVenue.name}` : 'Add Banquet Listing'}
+                        Edit Banquet: {editingVenue.name}
                       </h1>
                       <p className="text-sm text-slate-600">
-                        Admin-created banquets are published immediately as approved listings.
+                        Update existing listing details. New banquet registrations are submitted
+                        only through the mobile app.
                       </p>
                     </div>
                     <button
@@ -688,7 +870,6 @@ export function AdminPanel({
                       onClick={() => {
                         setEditingVenue(null);
                         setEditingPrivateContact(null);
-                        setShowCreateForm(false);
                       }}
                       className="min-h-[40px] px-4 rounded-xl border border-slate-300 bg-white text-sm text-slate-700 hover:bg-slate-50"
                     >
@@ -701,71 +882,62 @@ export function AdminPanel({
                     initialPrivateContact={editingPrivateContact}
                     defaultOwnerName={user.displayName || 'Ronaq Admin'}
                     defaultOwnerEmail={user.email || ''}
-                    submitLabel={editingVenue ? 'Save Banquet Changes' : 'Publish Approved Banquet'}
+                    submitLabel="Save Banquet Changes"
                     onSubmit={handleSaveVenue}
                     onCancel={() => {
                       setEditingVenue(null);
                       setEditingPrivateContact(null);
-                      setShowCreateForm(false);
                     }}
                   />
                 </div>
               ) : section === 'overview' ? (
                 <div className="space-y-6">
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <h1 className="font-display text-3xl font-semibold text-slate-900">
-                        Platform Overview
-                      </h1>
-                      <p className="text-sm text-slate-600 mt-1">
-                        Monitor banquet approvals, monthly shift occupancy, registered owners, and
-                        active booking inquiries.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSection('approvals')}
-                      className="min-h-[40px] px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors shadow-xs"
-                    >
-                      Review Pending ({pendingVenues.length})
-                    </button>
+                  <div>
+                    <h1 className="font-display text-3xl font-semibold text-slate-900">
+                      Dashboard
+                    </h1>
+                    <p className="text-sm text-slate-600 mt-1">
+                      Manage Banquet Registration, Funda ledger, Mobile Banners, and live
+                      booking performance.
+                    </p>
                   </div>
 
-                  {/* Clean Hairline KPI Strip */}
-                  <div className="grid grid-cols-4 bg-white border border-[#E7DFD1] rounded-2xl divide-x divide-[#F0EAE0]">
-                    <div className="p-5">
-                      <p className="text-xs text-slate-500">Pending Approvals</p>
-                      <p className="mt-1 text-3xl font-bold font-mono tabular-nums text-[#8C6A2B]">
-                        {pendingVenues.length}
+                  {/* Four Separate Compact KPI Cards (~25% shorter) */}
+                  <div className="grid grid-cols-4 gap-4">
+                    <div className="bg-white border border-[#E7DFD1] rounded-2xl px-4 py-3">
+                      <p className="text-xs leading-tight text-slate-500">Registered Banquets</p>
+                      <p className="mt-0.5 text-2xl leading-tight font-bold font-mono tabular-nums text-[#8C6A2B]">
+                        {allVenues.length}
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">Awaiting admin review</p>
-                    </div>
-                    <div className="p-5">
-                      <p className="text-xs text-slate-500">Live Approved Banquets</p>
-                      <p className="mt-1 text-3xl font-bold font-mono tabular-nums text-[#14243A]">
-                        {approvedLiveVenues.length}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {allVenues.filter((v) => v.featured).length} featured · {allVenues.length}{' '}
-                        total
+                      <p className="mt-0.5 text-[11px] leading-tight text-slate-500 truncate">
+                        {approvedLiveVenues.length} live · {pendingVenues.length} pending
                       </p>
                     </div>
-                    <div className="p-5">
-                      <p className="text-xs text-slate-500">Registered Users</p>
-                      <p className="mt-1 text-3xl font-bold font-mono tabular-nums text-slate-900">
-                        {usersList.length}
+                    <div className="bg-white border border-[#E7DFD1] rounded-2xl px-4 py-3">
+                      <p className="text-xs leading-tight text-slate-500">Active Banners</p>
+                      <p className="mt-0.5 text-2xl leading-tight font-bold font-mono tabular-nums text-[#14243A]">
+                        {activeBannersCount}
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {usersList.filter((u) => u.role === 'owner').length} banquet owners
+                      <p className="mt-0.5 text-[11px] leading-tight text-slate-500 truncate">
+                        {bannersList.length} total banners
                       </p>
                     </div>
-                    <div className="p-5">
-                      <p className="text-xs text-slate-500">Booking Inquiries</p>
-                      <p className="mt-1 text-3xl font-bold font-mono tabular-nums text-slate-900">
-                        {allInquiries.length}
+                    <div className="bg-white border border-[#E7DFD1] rounded-2xl px-4 py-3">
+                      <p className="text-xs leading-tight text-slate-500">Funds</p>
+                      <p className="mt-0.5 text-xl leading-tight font-bold font-mono tabular-nums text-emerald-700 truncate">
+                        {formatCurrency(fundaBalance.net)}
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {pendingInquiries.length} awaiting response
+                      <p className="mt-0.5 text-[11px] leading-tight text-slate-500 truncate">
+                        {formatCurrency(fundaBalance.collected)} collected
+                      </p>
+                    </div>
+                    <div className="bg-white border border-[#E7DFD1] rounded-2xl px-4 py-3">
+                      <p className="text-xs leading-tight text-slate-500">Booking Requests</p>
+                      <p className="mt-0.5 text-2xl leading-tight font-bold font-mono tabular-nums text-slate-900">
+                        {pendingInquiries.length}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-tight text-slate-500 truncate">
+                        {allInquiries.length} total inquiries
                       </p>
                     </div>
                   </div>
@@ -894,255 +1066,658 @@ export function AdminPanel({
                   </div>
                 ) : section === 'approvals' ? (
                   <div className="space-y-5">
-                    <div className="flex items-end justify-between">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
                       <div>
                         <h1 className="font-display text-3xl font-semibold text-[#14243A]">
-                          Banquet Approval Queue
+                          Banquet Registration
                         </h1>
                         <p className="text-sm text-slate-600 mt-1">
-                          Verify owner & manager contact details, map pin accuracy, and hall capacity
-                          before publishing banquets to the Customer App.
+                          Review every Banquet &amp; Shade Hall registration submitted from the
+                          mobile app. Once approved, listings appear live on the mobile app.
                         </p>
                       </div>
-                      <div className="inline-flex rounded-xl border border-[#DFD6C5] bg-white p-1">
-                        <button
-                          type="button"
-                          onClick={() => setApprovalFilter('pending')}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                            approvalFilter === 'pending'
-                              ? 'bg-[#14243A] text-[#D5B477]'
-                              : 'text-slate-600 hover:text-[#14243A]'
-                          }`}
-                        >
-                          Pending ({pendingVenues.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setApprovalFilter('rejected')}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                            approvalFilter === 'rejected'
-                              ? 'bg-[#14243A] text-[#D5B477]'
-                              : 'text-slate-600 hover:text-[#14243A]'
-                          }`}
-                        >
-                          Rejected ({rejectedVenues.length})
-                        </button>
+                      <div className="flex items-center gap-3">
+                        <div className="inline-flex rounded-xl border border-[#DFD6C5] bg-white p-1">
+                          <button
+                            type="button"
+                            onClick={() => setApprovalFilter('pending')}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                              approvalFilter === 'pending'
+                                ? 'bg-[#14243A] text-[#D5B477]'
+                                : 'text-slate-600 hover:text-[#14243A]'
+                            }`}
+                          >
+                            Pending ({pendingVenues.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setApprovalFilter('approved')}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                              approvalFilter === 'approved'
+                                ? 'bg-[#14243A] text-[#D5B477]'
+                                : 'text-slate-600 hover:text-[#14243A]'
+                            }`}
+                          >
+                            Approved ({approvedVenues.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setApprovalFilter('rejected')}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                              approvalFilter === 'rejected'
+                                ? 'bg-[#14243A] text-[#D5B477]'
+                                : 'text-slate-600 hover:text-[#14243A]'
+                            }`}
+                          >
+                            Rejected ({rejectedVenues.length})
+                          </button>
+                        </div>
                       </div>
                     </div>
 
-                    {(approvalFilter === 'pending' ? pendingVenues : rejectedVenues).length === 0 ? (
-                      <div className="bg-white border border-[#E7DFD1] rounded-2xl p-12 text-center space-y-2">
-                        <CheckCircle2 className="w-8 h-8 text-[#8C6A2B] mx-auto" />
-                      <p className="text-base font-semibold text-slate-900">
-                        No {approvalFilter} banquet submissions
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        When banquet owners submit registrations from the mobile Owner Panel, they
-                        appear here immediately.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {(approvalFilter === 'pending' ? pendingVenues : rejectedVenues).map((v) => {
-                        const isExpanded = expandedApprovalId === v.id;
-                        const priv = privateContactCache[v.id];
+                    {(() => {
+                      const registrationRows =
+                        approvalFilter === 'pending'
+                          ? pendingVenues
+                          : approvalFilter === 'approved'
+                            ? approvedVenues
+                            : rejectedVenues;
+
+                      if (registrationRows.length === 0) {
                         return (
-                          <div
-                            key={v.id}
-                            className="bg-white border border-slate-200 rounded-2xl overflow-hidden"
-                          >
-                            <div className="p-5 flex items-center justify-between gap-4">
-                              <div className="flex items-center gap-4 min-w-0">
-                                <VenueImage
-                                  src={v.gallery[0]}
-                                  alt={v.name}
-                                  className="w-20 h-16 rounded-xl object-cover shrink-0 border border-slate-200"
-                                />
-                                <div className="min-w-0">
-                                  <h3 className="text-base font-semibold text-slate-900 truncate">
-                                    {v.name}
-                                  </h3>
-                                  <p className="text-xs text-slate-600 mt-0.5">
-                                    {CATEGORY_LABEL[v.category]} · {v.area}, {v.city}, {v.country} ·{' '}
-                                    {v.sizeSqFt.toLocaleString()} sq. ft. · {v.minCapacity}–
-                                    {v.maxCapacity} guests
-                                  </p>
-                                  <p className="text-xs text-slate-500 mt-0.5">
-                                    Owner: {v.ownerName} · Manager: {v.managerName} · Desk:{' '}
-                                    {v.banquetPhone}
-                                  </p>
-                                  {v.rejectionReason && (
-                                    <p className="text-xs text-rose-700 mt-1">
-                                      Rejection note: {v.rejectionReason}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => void handleInspectApproval(v.id)}
-                                  className="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                                >
-                                  {isExpanded ? 'Hide Verification' : 'Verify Details & Map'}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busyKey === `mod_${v.id}`}
-                                  onClick={() => handleModerate(v, 'approved', false, 'active')}
-                                  className="px-3.5 py-2 rounded-lg bg-[#14243A] text-[#F8F5EF] text-xs font-semibold hover:bg-[#1E3454] disabled:opacity-50"
-                                >
-                                  Approve & Publish
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busyKey === `mod_${v.id}`}
-                                  onClick={() => handleModerate(v, 'approved', true, 'active')}
-                                  className="px-3.5 py-2 rounded-lg bg-[#D5B477] text-[#14243A] text-xs font-bold hover:bg-[#C4A05D] disabled:opacity-50"
-                                >
-                                  Approve & Feature
-                                </button>
-                              </div>
-                            </div>
-
-                            {isExpanded && (
-                              <div className="px-5 pb-5 pt-4 border-t border-slate-100 bg-slate-50/50 space-y-5">
-                                <div className="grid grid-cols-3 gap-5 text-xs">
-                                  <div className="space-y-1.5">
-                                    <p className="font-semibold text-slate-900">
-                                      Private Owner & Manager Contacts
-                                    </p>
-                                    {priv === undefined ? (
-                                      <p className="text-slate-500">Loading verified contacts...</p>
-                                    ) : priv === null ? (
-                                      <p className="text-slate-500">
-                                        No private contact record stored.
-                                      </p>
-                                    ) : (
-                                      <>
-                                        <p className="text-slate-700">
-                                          Owner Mobile:{' '}
-                                          <span className="font-mono">{priv.ownerMobile}</span>
-                                        </p>
-                                        <p className="text-slate-700">
-                                          Owner Email: {priv.ownerEmail || 'Not provided'}
-                                        </p>
-                                        <p className="text-slate-700">
-                                          Manager Mobile:{' '}
-                                          <span className="font-mono">{priv.managerMobile}</span>
-                                        </p>
-                                      </>
-                                    )}
-                                  </div>
-
-                                  <div className="space-y-1.5">
-                                    <p className="font-semibold text-slate-900">
-                                      Capacity, Halls & Seating
-                                    </p>
-                                    <p className="text-slate-700">
-                                      Covered Area: {v.sizeSqFt.toLocaleString()} sq. ft.
-                                    </p>
-                                    <p className="text-slate-700">
-                                      Halls: {v.hallCount}{' '}
-                                      {v.hallNames.length > 0 ? `(${v.hallNames.join(', ')})` : ''}
-                                    </p>
-                                    <p className="text-slate-700">
-                                      Seating: {SEATING_LABEL[v.seatingArrangement]} · Parking:{' '}
-                                      {v.parkingCapacity} cars
-                                    </p>
-                                    <p className="text-slate-700">
-                                      Shifts: {SHIFT_LABEL[v.shiftAvailability]}
-                                    </p>
-                                  </div>
-
-                                  <div className="space-y-1.5">
-                                    <p className="font-semibold text-slate-900">
-                                      Address & Pricing
-                                    </p>
-                                    <p className="text-slate-700">{v.address}</p>
-                                    {v.landmark && (
-                                      <p className="text-slate-500">Landmark: {v.landmark}</p>
-                                    )}
-                                    <p className="text-slate-700">
-                                      Pricing:{' '}
-                                      {v.pricingEnabled
-                                        ? `From ${formatCurrency(v.startingPrice)} (${v.priceTable.length} rows)`
-                                        : 'Custom Quote Only'}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <VenueMapPreview
-                                  lat={v.mapLat}
-                                  lng={v.mapLng}
-                                  venueName={v.name}
-                                  address={`${v.address}, ${v.city}`}
-                                />
-
-                                <div className="flex items-center gap-3 pt-2 border-t border-slate-200">
-                                  <input
-                                    type="text"
-                                    value={rejectionReasons[v.id] || ''}
-                                    onChange={(e) =>
-                                      setRejectionReasons((prev) => ({
-                                        ...prev,
-                                        [v.id]: e.target.value,
-                                      }))
-                                    }
-                                    placeholder="Optional rejection reason (e.g., incomplete address or unclear photos)..."
-                                    className="flex-1 h-10 px-3.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900"
-                                  />
-                                  <button
-                                    type="button"
-                                    disabled={busyKey === `mod_${v.id}`}
-                                    onClick={() =>
-                                      handleModerate(
-                                        v,
-                                        'rejected',
-                                        false,
-                                        'paused',
-                                        rejectionReasons[v.id] ||
-                                          'Please update banquet details and resubmit.',
-                                      )
-                                    }
-                                    className="px-4 h-10 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold hover:bg-rose-100 disabled:opacity-50"
-                                  >
-                                    Reject Registration
-                                  </button>
-                                </div>
-                              </div>
-                            )}
+                          <div className="bg-white border border-[#E7DFD1] rounded-2xl p-12 text-center space-y-2">
+                            <CheckCircle2 className="w-8 h-8 text-[#8C6A2B] mx-auto" />
+                            <p className="text-base font-semibold text-slate-900">
+                              No {approvalFilter} banquet registrations
+                            </p>
+                            <p className="text-sm text-slate-500">
+                              When owners submit a Banquet or Shade Hall registration from the
+                              mobile app, all details appear in this table for admin review and
+                              approval.
+                            </p>
                           </div>
                         );
-                      })}
-                    </div>
-                  )}
-                </div>
+                      }
+
+                      return (
+                        <div className="bg-white border border-[#E7DFD1] rounded-2xl overflow-hidden">
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead>
+                                <tr className="border-b border-[#E7DFD1] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                                  <th className="py-3 px-4">Banquet / Shade Hall</th>
+                                  <th className="py-3 px-4">Owner &amp; Manager</th>
+                                  <th className="py-3 px-4">Location</th>
+                                  <th className="py-3 px-4">Capacity &amp; Size</th>
+                                  <th className="py-3 px-4">Shifts &amp; Pricing</th>
+                                  <th className="py-3 px-4">Status</th>
+                                  <th className="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100 text-xs">
+                                {registrationRows.map((v) => {
+                                  const isExpanded = expandedApprovalId === v.id;
+                                  const priv = privateContactCache[v.id];
+                                  return (
+                                    <React.Fragment key={v.id}>
+                                      <tr
+                                        className={`align-top transition-colors ${
+                                          isExpanded ? 'bg-[#FAF7F2]/70' : 'hover:bg-slate-50/70'
+                                        }`}
+                                      >
+                                        <td className="py-3.5 px-4 min-w-[230px]">
+                                          <div className="flex items-start gap-3">
+                                            <VenueImage
+                                              src={v.gallery[0]}
+                                              alt={v.name}
+                                              className="w-16 h-12 rounded-lg object-cover shrink-0 border border-[#E7DFD1]"
+                                            />
+                                            <div className="min-w-0">
+                                              <p className="text-sm font-semibold text-[#14243A] leading-snug">
+                                                {v.name}
+                                              </p>
+                                              <p className="text-[11px] text-slate-600 mt-0.5">
+                                                {CATEGORY_LABEL[v.category]}
+                                              </p>
+                                              <p className="text-[11px] text-slate-500 mt-0.5">
+                                                {v.hallCount} {v.hallCount === 1 ? 'hall' : 'halls'}
+                                                {v.establishedYear > 0
+                                                  ? ` · Est. ${v.establishedYear}`
+                                                  : ''}
+                                                {` · ${v.gallery.length} ${v.gallery.length === 1 ? 'photo' : 'photos'}`}
+                                              </p>
+                                            </div>
+                                          </div>
+                                        </td>
+
+                                        <td className="py-3.5 px-4 min-w-[170px]">
+                                          <p className="font-semibold text-slate-900">
+                                            {v.ownerName || '—'}
+                                          </p>
+                                          <p className="text-[11px] text-slate-600 mt-0.5">
+                                            Mgr: {v.managerName || '—'}
+                                          </p>
+                                          <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                                            Desk: {v.banquetPhone || '—'}
+                                          </p>
+                                        </td>
+
+                                        <td className="py-3.5 px-4 min-w-[170px]">
+                                          <p className="font-medium text-slate-900">
+                                            {v.area}, {v.city}
+                                          </p>
+                                          <p className="text-[11px] text-slate-500 mt-0.5">
+                                            {v.country}
+                                          </p>
+                                          {v.landmark && (
+                                            <p className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[180px]">
+                                              Near {v.landmark}
+                                            </p>
+                                          )}
+                                        </td>
+
+                                        <td className="py-3.5 px-4 min-w-[155px]">
+                                          <p className="font-mono font-semibold text-slate-900 tabular-nums">
+                                            {v.minCapacity}–{v.maxCapacity} guests
+                                          </p>
+                                          <p className="text-[11px] text-slate-600 mt-0.5">
+                                            {v.sizeSqFt.toLocaleString()} sq. ft.
+                                          </p>
+                                          <p className="text-[11px] text-slate-500 mt-0.5">
+                                            {SEATING_LABEL[v.seatingArrangement]} ·{' '}
+                                            {v.parkingCapacity} parking
+                                          </p>
+                                        </td>
+
+                                        <td className="py-3.5 px-4 min-w-[145px]">
+                                          <p className="font-medium text-slate-900">
+                                            {SHIFT_LABEL[v.shiftAvailability]}
+                                          </p>
+                                          <p className="text-[11px] text-slate-600 mt-0.5">
+                                            {v.pricingEnabled
+                                              ? `From ${formatCurrency(v.startingPrice)}`
+                                              : 'Custom Quote'}
+                                          </p>
+                                          {v.pricingEnabled && v.priceTable.length > 0 && (
+                                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                              {v.priceTable.length} price rows
+                                            </p>
+                                          )}
+                                        </td>
+
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
+                                          {v.approvalStatus === 'approved' ? (
+                                            <div className="space-y-1">
+                                              <span
+                                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                                  v.status === 'active'
+                                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                                }`}
+                                              >
+                                                {v.status === 'active'
+                                                  ? 'Live on Mobile App'
+                                                  : 'Approved · Paused'}
+                                              </span>
+                                              {v.featured && (
+                                                <p className="text-[10px] font-semibold text-[#8C6A2B]">
+                                                  Featured Listing
+                                                </p>
+                                              )}
+                                            </div>
+                                          ) : v.approvalStatus === 'rejected' ? (
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                              Rejected
+                                            </span>
+                                          ) : (
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                              Pending Review
+                                            </span>
+                                          )}
+                                        </td>
+
+                                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                          <div className="inline-flex items-center gap-1.5">
+                                            <button
+                                              type="button"
+                                              onClick={() => void handleInspectApproval(v.id)}
+                                              className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${
+                                                isExpanded
+                                                  ? 'border-[#14243A] bg-[#14243A] text-[#D5B477]'
+                                                  : 'border-[#DFD6C5] bg-white text-[#14243A] hover:bg-[#F8F5EF]'
+                                              }`}
+                                            >
+                                              {isExpanded ? 'Hide Details' : 'Check Details'}
+                                            </button>
+                                            {v.approvalStatus !== 'approved' && (
+                                              <button
+                                                type="button"
+                                                disabled={busyKey === `mod_${v.id}`}
+                                                onClick={() =>
+                                                  handleModerate(v, 'approved', false, 'active')
+                                                }
+                                                className="px-3 py-1.5 rounded-lg bg-[#D5B477] text-[#14243A] text-[11px] font-bold hover:bg-[#C4A05D] disabled:opacity-50"
+                                              >
+                                                Approve
+                                              </button>
+                                            )}
+                                          </div>
+                                        </td>
+                                      </tr>
+
+                                      {isExpanded && (
+                                        <tr className="bg-[#FAF7F2]">
+                                          <td colSpan={7} className="p-5 border-t border-[#E7DFD1]">
+                                            <div className="space-y-5">
+                                              {v.rejectionReason && (
+                                                <div className="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                                                  <span className="font-semibold">
+                                                    Rejection note:
+                                                  </span>{' '}
+                                                  {v.rejectionReason}
+                                                </div>
+                                              )}
+
+                                              {/* Mirror of all 4 Mobile Registration Form sections */}
+                                              <div className="grid grid-cols-3 gap-4">
+                                                {/* Section A */}
+                                                <div className="bg-white border border-[#E7DFD1] rounded-xl p-4 space-y-2">
+                                                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6A2B]">
+                                                    1. Basic &amp; Contact Details
+                                                  </p>
+                                                  <dl className="space-y-1 text-xs">
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Banquet Desk</dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {v.banquetPhone || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Alt Phone</dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {v.altPhone || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Owner Name</dt>
+                                                      <dd className="text-slate-900 font-medium">
+                                                        {v.ownerName || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Owner Mobile</dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {priv === undefined
+                                                          ? 'Loading...'
+                                                          : priv?.ownerMobile || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Owner Email</dt>
+                                                      <dd className="text-slate-900 truncate max-w-[170px]">
+                                                        {priv === undefined
+                                                          ? 'Loading...'
+                                                          : priv?.ownerEmail || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Manager Name</dt>
+                                                      <dd className="text-slate-900 font-medium">
+                                                        {v.managerName || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">
+                                                        Manager Mobile
+                                                      </dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {priv === undefined
+                                                          ? 'Loading...'
+                                                          : priv?.managerMobile || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Est. Year</dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {v.establishedYear > 0
+                                                          ? v.establishedYear
+                                                          : '—'}
+                                                      </dd>
+                                                    </div>
+                                                    {(v.website || v.facebookUrl || v.instagramUrl) && (
+                                                      <div className="pt-1.5 border-t border-slate-100 flex flex-wrap gap-2 text-[11px]">
+                                                        {v.website && (
+                                                          <a
+                                                            href={v.website}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="text-[#8C6A2B] underline"
+                                                          >
+                                                            Website
+                                                          </a>
+                                                        )}
+                                                        {v.facebookUrl && (
+                                                          <a
+                                                            href={v.facebookUrl}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="text-[#8C6A2B] underline"
+                                                          >
+                                                            Facebook
+                                                          </a>
+                                                        )}
+                                                        {v.instagramUrl && (
+                                                          <a
+                                                            href={v.instagramUrl}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="text-[#8C6A2B] underline"
+                                                          >
+                                                            Instagram
+                                                          </a>
+                                                        )}
+                                                      </div>
+                                                    )}
+                                                  </dl>
+                                                </div>
+
+                                                {/* Section B */}
+                                                <div className="bg-white border border-[#E7DFD1] rounded-xl p-4 space-y-2">
+                                                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6A2B]">
+                                                    2. Location &amp; Address
+                                                  </p>
+                                                  <dl className="space-y-1 text-xs">
+                                                    <div>
+                                                      <dt className="text-slate-500">Full Address</dt>
+                                                      <dd className="text-slate-900 mt-0.5 leading-relaxed">
+                                                        {v.address || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Area / Town</dt>
+                                                      <dd className="text-slate-900">{v.area || '—'}</dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">
+                                                        City / Country
+                                                      </dt>
+                                                      <dd className="text-slate-900">
+                                                        {v.city}, {v.country}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Landmark</dt>
+                                                      <dd className="text-slate-900">
+                                                        {v.landmark || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Postal Code</dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {v.postalCode || '—'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Coordinates</dt>
+                                                      <dd className="font-mono text-slate-900 text-[11px]">
+                                                        {v.mapLat.toFixed(4)}, {v.mapLng.toFixed(4)}
+                                                      </dd>
+                                                    </div>
+                                                  </dl>
+                                                </div>
+
+                                                {/* Section C */}
+                                                <div className="bg-white border border-[#E7DFD1] rounded-xl p-4 space-y-2">
+                                                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6A2B]">
+                                                    3. Capacity, Halls &amp; Size
+                                                  </p>
+                                                  <dl className="space-y-1 text-xs">
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Covered Area</dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {v.sizeSqFt.toLocaleString()} sq. ft.
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">
+                                                        Guest Capacity
+                                                      </dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {v.minCapacity}–{v.maxCapacity} guests
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">
+                                                        Halls ({v.hallCount})
+                                                      </dt>
+                                                      <dd className="text-slate-900 text-right max-w-[170px]">
+                                                        {v.hallNames.length > 0
+                                                          ? v.hallNames.join(', ')
+                                                          : 'Main Hall'}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Seating</dt>
+                                                      <dd className="text-slate-900">
+                                                        {SEATING_LABEL[v.seatingArrangement]}
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Parking</dt>
+                                                      <dd className="font-mono text-slate-900">
+                                                        {v.parkingCapacity} cars
+                                                      </dd>
+                                                    </div>
+                                                    <div className="flex justify-between gap-2">
+                                                      <dt className="text-slate-500">Shifts</dt>
+                                                      <dd className="text-slate-900">
+                                                        {SHIFT_LABEL[v.shiftAvailability]}
+                                                      </dd>
+                                                    </div>
+                                                  </dl>
+                                                  {v.description && (
+                                                    <p className="pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-relaxed">
+                                                      {v.description}
+                                                    </p>
+                                                  )}
+                                                </div>
+                                              </div>
+
+                                              {/* Section D: Gallery, Amenities & Pricing Table */}
+                                              <div className="grid grid-cols-12 gap-4">
+                                                <div className="col-span-7 bg-white border border-[#E7DFD1] rounded-xl p-4 space-y-3">
+                                                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6A2B]">
+                                                    4. Photos &amp; Amenities
+                                                  </p>
+                                                  {v.gallery.length > 0 && (
+                                                    <div className="flex gap-2 overflow-x-auto pb-1">
+                                                      {v.gallery.map((imgUrl, idx) => (
+                                                        <VenueImage
+                                                          key={`${v.id}_img_${idx}`}
+                                                          src={imgUrl}
+                                                          alt={`${v.name} photo ${idx + 1}`}
+                                                          className="w-24 h-16 rounded-lg object-cover shrink-0 border border-[#E7DFD1]"
+                                                        />
+                                                      ))}
+                                                    </div>
+                                                  )}
+                                                  <div className="flex flex-wrap gap-1.5">
+                                                    {v.amenities.length > 0 ? (
+                                                      v.amenities.map((am) => (
+                                                        <span
+                                                          key={am}
+                                                          className="px-2.5 py-1 rounded-md bg-[#F8F5EF] border border-[#E7DFD1] text-[11px] text-[#14243A]"
+                                                        >
+                                                          {am}
+                                                        </span>
+                                                      ))
+                                                    ) : (
+                                                      <span className="text-xs text-slate-500">
+                                                        No amenities listed.
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                </div>
+
+                                                <div className="col-span-5 bg-white border border-[#E7DFD1] rounded-xl p-4 space-y-2.5">
+                                                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6A2B]">
+                                                    Pricing Breakdown
+                                                  </p>
+                                                  {v.pricingEnabled ? (
+                                                    <>
+                                                      <p className="text-xs font-semibold text-slate-900">
+                                                        Starting from{' '}
+                                                        <span className="font-mono text-[#8C6A2B]">
+                                                          {formatCurrency(v.startingPrice)}
+                                                        </span>
+                                                      </p>
+                                                      {v.priceTable.length > 0 && (
+                                                        <table className="w-full text-[11px]">
+                                                          <tbody className="divide-y divide-slate-100">
+                                                            {v.priceTable.map((row, idx) => (
+                                                              <tr key={`${v.id}_pr_${idx}`}>
+                                                                <td className="py-1 text-slate-700 pr-2">
+                                                                  {row.label}
+                                                                  <span className="text-slate-400">
+                                                                    {' '}
+                                                                    ({row.unit})
+                                                                  </span>
+                                                                </td>
+                                                                <td className="py-1 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
+                                                                  {formatCurrency(row.amount)}
+                                                                </td>
+                                                              </tr>
+                                                            ))}
+                                                          </tbody>
+                                                        </table>
+                                                      )}
+                                                    </>
+                                                  ) : (
+                                                    <p className="text-xs text-slate-600">
+                                                      Custom Quote Only
+                                                    </p>
+                                                  )}
+                                                  {v.pricingNote && (
+                                                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                                                      {v.pricingNote}
+                                                    </p>
+                                                  )}
+                                                </div>
+                                              </div>
+
+                                              {/* Map Verification */}
+                                              <VenueMapPreview
+                                                lat={v.mapLat}
+                                                lng={v.mapLng}
+                                                venueName={v.name}
+                                                address={`${v.address}, ${v.city}`}
+                                              />
+
+                                              {/* Approval / Moderation Controls */}
+                                              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E7DFD1]">
+                                                <div className="flex items-center gap-2 flex-1 min-w-[260px]">
+                                                  <input
+                                                    type="text"
+                                                    value={rejectionReasons[v.id] || ''}
+                                                    onChange={(e) =>
+                                                      setRejectionReasons((prev) => ({
+                                                        ...prev,
+                                                        [v.id]: e.target.value,
+                                                      }))
+                                                    }
+                                                    placeholder="Optional rejection note (e.g., incomplete address or unclear photos)..."
+                                                    className="flex-1 h-9 px-3 rounded-xl border border-slate-300 bg-white text-xs text-slate-900"
+                                                  />
+                                                  <button
+                                                    type="button"
+                                                    disabled={busyKey === `mod_${v.id}`}
+                                                    onClick={() =>
+                                                      handleModerate(
+                                                        v,
+                                                        'rejected',
+                                                        false,
+                                                        'paused',
+                                                        rejectionReasons[v.id] ||
+                                                          'Please update banquet details and resubmit.',
+                                                      )
+                                                    }
+                                                    className="px-3.5 h-9 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold hover:bg-rose-100 disabled:opacity-50 whitespace-nowrap"
+                                                  >
+                                                    Reject Request
+                                                  </button>
+                                                </div>
+
+                                                <div className="flex items-center gap-2">
+                                                  {v.approvalStatus === 'approved' && (
+                                                    <button
+                                                      type="button"
+                                                      disabled={busyKey === `mod_${v.id}`}
+                                                      onClick={() =>
+                                                        handleModerate(
+                                                          v,
+                                                          'approved',
+                                                          v.featured,
+                                                          v.status === 'active'
+                                                            ? 'paused'
+                                                            : 'active',
+                                                        )
+                                                      }
+                                                      className="px-3.5 h-9 rounded-xl border border-[#DFD6C5] bg-white text-[#14243A] text-xs font-semibold hover:bg-[#F8F5EF] disabled:opacity-50 whitespace-nowrap"
+                                                    >
+                                                      {v.status === 'active'
+                                                        ? 'Pause on Mobile App'
+                                                        : 'Publish Live on App'}
+                                                    </button>
+                                                  )}
+                                                  <button
+                                                    type="button"
+                                                    disabled={busyKey === `mod_${v.id}`}
+                                                    onClick={() =>
+                                                      handleModerate(v, 'approved', false, 'active')
+                                                    }
+                                                    className="px-4 h-9 rounded-xl bg-[#14243A] text-[#F8F5EF] text-xs font-semibold hover:bg-[#1E3454] disabled:opacity-50 whitespace-nowrap"
+                                                  >
+                                                    {v.approvalStatus === 'approved'
+                                                      ? 'Keep Live'
+                                                      : 'Approve & Publish to App'}
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    disabled={busyKey === `mod_${v.id}`}
+                                                    onClick={() =>
+                                                      handleModerate(v, 'approved', true, 'active')
+                                                    }
+                                                    className="px-4 h-9 rounded-xl bg-[#D5B477] text-[#14243A] text-xs font-bold hover:bg-[#C4A05D] disabled:opacity-50 whitespace-nowrap"
+                                                  >
+                                                    Approve &amp; Feature
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      )}
+                                    </React.Fragment>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
               ) : section === 'listings' ? (
                 <div className="space-y-5">
-                  <div className="flex items-end justify-between gap-4">
-                    <div>
-                      <h1 className="font-display text-3xl font-semibold text-slate-900">
-                        Manage All Banquets
-                      </h1>
-                      <p className="text-sm text-slate-600 mt-1">
-                        Edit venue specifications, toggle Featured placement on the Customer Home
-                        Screen, pause listings, or remove entries.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingVenue(null);
-                        setEditingPrivateContact(null);
-                        setShowCreateForm(true);
-                      }}
-                      className="min-h-[40px] px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] flex items-center gap-1.5 shadow-xs"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Register Banquet
-                    </button>
+                  <div>
+                    <h1 className="font-display text-3xl font-semibold text-slate-900">
+                      Manage All Banquets
+                    </h1>
+                    <p className="text-sm text-slate-600 mt-1">
+                      Review live listings, toggle Featured placement on the Customer Home Screen,
+                      pause listings, or remove entries. New banquets are registered via the mobile
+                      app.
+                    </p>
                   </div>
 
                   {/* Filter Bar */}
@@ -1341,8 +1916,8 @@ export function AdminPanel({
                 <div className="space-y-5">
                   <div className="flex items-end justify-between">
                     <div>
-                      <h1 className="font-display text-3xl font-semibold text-slate-900">
-                        Registered Users & Venue Owners
+                      <h1 className="font-display text-3xl font-semibold text-[#14243A]">
+                        Users &amp; Owners
                       </h1>
                       <p className="text-sm text-slate-600 mt-1">
                         View signed-in customers and banquet owners and manage their account roles.
@@ -1419,301 +1994,308 @@ export function AdminPanel({
                     </table>
                   </div>
                 </div>
-              ) : (
-                /* Bookings & Calendar Section */
+              ) : section === 'bookings' || section === 'calendar' ? (
+                /* Bookings Monitor OR Dedicated Availability Calendar Section */
                 <div className="space-y-5">
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <h1 className="font-display text-3xl font-semibold text-slate-900">
-                        Bookings & Availability Calendar
-                      </h1>
-                      <p className="text-sm text-slate-600 mt-1">
-                        Confirm customer quotes (automatically locking the date & shift) or manage
-                        hall calendars directly.
-                      </p>
-                    </div>
-                    <div className="inline-flex rounded-xl border border-[#DFD6C5] bg-white p-1">
-                      <button
-                        type="button"
-                        onClick={() => setBookingsSubTab('inquiries')}
-                        className={`px-4 py-1.5 rounded-lg text-xs font-semibold ${
-                          bookingsSubTab === 'inquiries'
-                            ? 'bg-[#14243A] text-[#D5B477]'
-                            : 'text-slate-600 hover:text-[#14243A]'
-                        }`}
-                      >
-                        Booking Inquiries ({allInquiries.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBookingsSubTab('calendar')}
-                        className={`px-4 py-1.5 rounded-lg text-xs font-semibold ${
-                          bookingsSubTab === 'calendar'
-                            ? 'bg-[#14243A] text-[#D5B477]'
-                            : 'text-slate-600 hover:text-[#14243A]'
-                        }`}
-                      >
-                        Calendar Override
-                      </button>
-                    </div>
+                  <div>
+                    <h1 className="font-display text-3xl font-semibold text-[#14243A]">
+                      {section === 'calendar' ? 'Availability Calendar' : 'Bookings'}
+                    </h1>
+                    <p className="text-sm text-slate-600 mt-1">
+                      {section === 'calendar'
+                        ? 'View availability across all registered banquets for December 2026, January–December 2027, and future years — including Available, Booked, and Blocked dates.'
+                        : 'Monitor all booking requests forwarded from Customers to Banquets. Requests are handled directly by banquet owners on the mobile app.'}
+                    </p>
                   </div>
 
-                  {bookingsSubTab === 'inquiries' ? (
+                  {section === 'bookings' ? (
                     <div className="space-y-4">
-                      {allInquiries.length === 0 ? (
-                        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">
-                          No booking inquiries have been submitted yet.
+                      {/* 4 Compact Monitor Cards */}
+                      <div className="grid grid-cols-4 gap-4">
+                        <div className="bg-white border border-[#E7DFD1] rounded-2xl px-4 py-3">
+                          <p className="text-xs leading-tight text-slate-500">Total Requests</p>
+                          <p className="mt-0.5 text-2xl leading-tight font-bold font-mono tabular-nums text-[#14243A]">
+                            {bookingCounts.total}
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-tight text-slate-500">
+                            Forwarded to banquets
+                          </p>
                         </div>
-                      ) : (
-                        allInquiries.map((inq) => {
-                          const edit = quoteEdits[inq.id] || {
-                            amount: inq.quotedAmount ? String(inq.quotedAmount) : '',
-                            notes: inq.ownerNotes || '',
-                          };
-                          return (
-                            <div
-                              key={inq.id}
-                              className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
-                            >
-                              <div className="flex items-start justify-between gap-4">
-                                <div>
-                                  <p className="text-base font-semibold text-slate-900">
-                                    {inq.venueName}
-                                  </p>
-                                  <p className="text-xs text-slate-600 mt-0.5">
-                                    {formatShortDate(inq.eventDate)} ·{' '}
-                                    {inq.shift === 'day' ? 'Daytime Shift' : 'Night Shift'} ·{' '}
-                                    {inq.guestCount} guests · {inq.eventType}
-                                  </p>
-                                  <p className="text-xs text-slate-500 mt-1">
-                                    Client: {inq.customerName} · {inq.customerPhone} ·{' '}
-                                    {inq.customerEmail}
-                                  </p>
-                                  {inq.servicesRequested.length > 0 && (
-                                    <p className="text-xs text-slate-600 mt-1">
-                                      Requested: {inq.servicesRequested.join(' · ')}
-                                    </p>
-                                  )}
-                                  {inq.message && (
-                                    <p className="text-xs text-slate-600 mt-1 italic">
-                                      “{inq.message}”
-                                    </p>
-                                  )}
-                                </div>
-                                <span
-                                  className={`text-xs font-semibold uppercase tracking-wide ${
-                                    inq.status === 'confirmed'
-                                      ? 'text-emerald-800'
-                                      : inq.status === 'pending'
-                                        ? 'text-amber-700'
-                                        : 'text-slate-500'
-                                  }`}
-                                >
-                                  {inq.status}
-                                </span>
-                              </div>
-
-                              <div className="grid grid-cols-12 gap-3 pt-3 border-t border-slate-100 items-end">
-                                <div className="col-span-3">
-                                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                                    Custom Quote (Rs.)
-                                  </label>
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    value={edit.amount}
-                                    onChange={(e) =>
-                                      setQuoteEdits((prev) => ({
-                                        ...prev,
-                                        [inq.id]: { ...edit, amount: e.target.value },
-                                      }))
-                                    }
-                                    placeholder="Optional quote"
-                                    className="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-mono tabular-nums"
-                                  />
-                                </div>
-                                <div className="col-span-5">
-                                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                                    Admin / Owner Notes
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={edit.notes}
-                                    onChange={(e) =>
-                                      setQuoteEdits((prev) => ({
-                                        ...prev,
-                                        [inq.id]: { ...edit, notes: e.target.value },
-                                      }))
-                                    }
-                                    placeholder="Catering, fixtures, advance deposit details..."
-                                    className="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm"
-                                  />
-                                </div>
-                                <div className="col-span-4 flex items-center justify-end gap-2">
-                                  <button
-                                    type="button"
-                                    disabled={busyKey === `inq_${inq.id}`}
-                                    onClick={() => void handleInquiryDecision(inq, 'confirmed')}
-                                    className="h-10 px-4 rounded-xl bg-[#14243A] text-[#D5B477] text-xs font-semibold hover:bg-[#1E3454] flex items-center gap-1.5 disabled:opacity-50"
-                                  >
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    Confirm & Lock Slot
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={busyKey === `inq_${inq.id}`}
-                                    onClick={() => void handleInquiryDecision(inq, 'declined')}
-                                    className="h-10 px-3.5 rounded-xl border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-50 flex items-center gap-1 disabled:opacity-50"
-                                  >
-                                    <XCircle className="w-3.5 h-3.5" />
-                                    Decline
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  ) : (
-                    /* Calendar Override */
-                    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
-                      <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                          <select
-                            value={calVenueId}
-                            onChange={(e) => setCalVenueId(e.target.value)}
-                            aria-label="Select banquet calendar"
-                            className="h-10 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
-                          >
-                            {allVenues.map((v) => (
-                              <option key={v.id} value={v.id}>
-                                {v.name} ({v.area})
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            type="text"
-                            value={calEventLabel}
-                            onChange={(e) => setCalEventLabel(e.target.value)}
-                            placeholder="Label for booked slot"
-                            className="h-10 px-3.5 rounded-xl border border-slate-300 text-sm w-56"
-                          />
+                        <div className="bg-white border border-[#E7DFD1] rounded-2xl px-4 py-3">
+                          <p className="text-xs leading-tight text-slate-500">Pending</p>
+                          <p className="mt-0.5 text-2xl leading-tight font-bold font-mono tabular-nums text-amber-700">
+                            {bookingCounts.pending}
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-tight text-slate-500">
+                            Awaiting owner reply
+                          </p>
                         </div>
-
-                        <div className="inline-flex items-center border border-slate-300 rounded-xl bg-white overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => setCalMonth((m) => shiftMonthKey(m, -1))}
-                            aria-label="Previous month"
-                            className="h-10 w-10 flex items-center justify-center hover:bg-slate-50"
-                          >
-                            <ChevronLeft className="w-4 h-4" />
-                          </button>
-                          <span className="px-3 text-sm font-semibold tabular-nums">
-                            {formatMonthLabel(calMonth)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setCalMonth((m) => shiftMonthKey(m, 1))}
-                            aria-label="Next month"
-                            className="h-10 w-10 flex items-center justify-center hover:bg-slate-50"
-                          >
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
+                        <div className="bg-white border border-[#E7DFD1] rounded-2xl px-4 py-3">
+                          <p className="text-xs leading-tight text-slate-500">Confirmed</p>
+                          <p className="mt-0.5 text-2xl leading-tight font-bold font-mono tabular-nums text-emerald-700">
+                            {bookingCounts.confirmed}
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-tight text-slate-500">
+                            Confirmed by owner
+                          </p>
+                        </div>
+                        <div className="bg-white border border-[#E7DFD1] rounded-2xl px-4 py-3">
+                          <p className="text-xs leading-tight text-slate-500">Declined / Cancelled</p>
+                          <p className="mt-0.5 text-2xl leading-tight font-bold font-mono tabular-nums text-slate-600">
+                            {bookingCounts.closed}
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-tight text-slate-500">
+                            Closed requests
+                          </p>
                         </div>
                       </div>
 
-                      {!activeCalVenue ? (
-                        <p className="text-sm text-slate-500">
-                          No banquets available. Register or seed sample banquets first.
-                        </p>
-                      ) : (
-                        <>
-                          <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5" />
-                            Click Day or Night buttons on any date to toggle between Available and
-                            Booked.
-                          </p>
-                          <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500">
-                            {WEEKDAYS.map((d) => (
-                              <div key={d} className="py-1">
-                                {d}
-                              </div>
-                            ))}
-                          </div>
-                          <div className="grid grid-cols-7 gap-2">
-                            {Array.from({ length: calFirstWeekday }).map((_, i) => (
-                              <div key={`pad_${i}`} />
-                            ))}
-                            {Array.from({ length: calDaysInMonth }).map((_, idx) => {
-                              const day = idx + 1;
-                              const dateStr = `${calYear}-${pad2(calMonthIdx0 + 1)}-${pad2(day)}`;
-                              const info = getVenueDaySlots(activeCalVenue, dateStr, allSlots);
-                              const canDay = venueSupportsShift(activeCalVenue, 'day');
-                              const canNight = venueSupportsShift(activeCalVenue, 'night');
+                      {/* Search & Status Filter */}
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="relative flex-1 min-w-[240px] max-w-md">
+                          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            value={bookingSearch}
+                            onChange={(e) => setBookingSearch(e.target.value)}
+                            placeholder="Search customer, banquet, phone, or event type..."
+                            className="w-full h-10 pl-10 pr-3.5 rounded-xl border border-[#DFD6C5] bg-white text-sm text-slate-900"
+                          />
+                        </div>
+                        <div className="inline-flex rounded-xl border border-[#DFD6C5] bg-white p-1">
+                          {(
+                            [
+                              { id: 'all', label: 'All' },
+                              { id: 'pending', label: 'Pending' },
+                              { id: 'confirmed', label: 'Confirmed' },
+                              { id: 'declined', label: 'Declined' },
+                              { id: 'cancelled', label: 'Cancelled' },
+                            ] as const
+                          ).map((tab) => (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setBookingStatusFilter(tab.id)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                bookingStatusFilter === tab.id
+                                  ? 'bg-[#14243A] text-[#D5B477]'
+                                  : 'text-slate-600 hover:text-[#14243A]'
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
-                              return (
-                                <div
-                                  key={dateStr}
-                                  className="border border-slate-200 rounded-xl p-2 bg-slate-50/40 space-y-1.5"
-                                >
-                                  <div className="text-xs font-mono font-semibold text-slate-800 tabular-nums">
-                                    {day}
-                                  </div>
-                                  <div className="flex flex-col gap-1">
-                                    {canDay && (
-                                      <button
-                                        type="button"
-                                        disabled={busyKey === `slot_${dateStr}_day`}
-                                        onClick={() =>
-                                          void handleToggleSlot(dateStr, 'day', Boolean(info.daySlot))
-                                        }
-                                        className={`w-full py-1 rounded-md text-[11px] font-medium transition-colors ${
-                                          info.daySlot
-                                            ? 'bg-rose-100 text-rose-800 hover:bg-rose-200'
-                                            : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                      {/* Read-Only Booking Requests Table */}
+                      {filteredBookings.length === 0 ? (
+                        <div className="bg-white border border-[#E7DFD1] rounded-2xl p-12 text-center space-y-1.5">
+                          <Inbox className="w-7 h-7 text-slate-300 mx-auto" />
+                          <p className="text-sm font-semibold text-slate-800">
+                            No booking requests found
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Booking requests forwarded from Customers to Banquets appear here for
+                            live monitoring.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="bg-white border border-[#E7DFD1] rounded-2xl overflow-hidden">
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead>
+                                <tr className="border-b border-[#E7DFD1] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                                  <th className="py-3 px-4">Customer</th>
+                                  <th className="py-3 px-4">Forwarded To Banquet</th>
+                                  <th className="py-3 px-4">Event Date &amp; Shift</th>
+                                  <th className="py-3 px-4">Guests &amp; Event</th>
+                                  <th className="py-3 px-4">Owner Quote</th>
+                                  <th className="py-3 px-4">Status</th>
+                                  <th className="py-3 px-4 text-right">Details</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100 text-xs">
+                                {filteredBookings.map((inq) => {
+                                  const isOpen = expandedBookingId === inq.id;
+                                  return (
+                                    <React.Fragment key={inq.id}>
+                                      <tr
+                                        className={`align-top transition-colors ${
+                                          isOpen ? 'bg-[#FAF7F2]/70' : 'hover:bg-slate-50/70'
                                         }`}
                                       >
-                                        {info.daySlot ? 'Day: Booked' : 'Day: Open'}
-                                      </button>
-                                    )}
-                                    {canNight && (
-                                      <button
-                                        type="button"
-                                        disabled={busyKey === `slot_${dateStr}_night`}
-                                        onClick={() =>
-                                          void handleToggleSlot(
-                                            dateStr,
-                                            'night',
-                                            Boolean(info.nightSlot),
-                                          )
-                                        }
-                                        className={`w-full py-1 rounded-md text-[11px] font-medium transition-colors ${
-                                          info.nightSlot
-                                            ? 'bg-rose-100 text-rose-800 hover:bg-rose-200'
-                                            : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                                        }`}
-                                      >
-                                        {info.nightSlot ? 'Night: Booked' : 'Night: Open'}
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
+                                        <td className="py-3.5 px-4 min-w-[180px]">
+                                          <p className="font-semibold text-slate-900">
+                                            {inq.customerName}
+                                          </p>
+                                          <p className="text-[11px] font-mono text-slate-600 mt-0.5">
+                                            {inq.customerPhone || '—'}
+                                          </p>
+                                          <p className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[200px]">
+                                            {inq.customerEmail || '—'}
+                                          </p>
+                                        </td>
+                                        <td className="py-3.5 px-4 min-w-[190px]">
+                                          <p className="font-semibold text-[#14243A]">
+                                            {inq.venueName}
+                                          </p>
+                                          {inq.servicesRequested.length > 0 && (
+                                            <p className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[220px]">
+                                              {inq.servicesRequested.join(' · ')}
+                                            </p>
+                                          )}
+                                        </td>
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
+                                          <p className="font-medium text-slate-900">
+                                            {formatShortDate(inq.eventDate)}
+                                          </p>
+                                          <p className="text-[11px] text-slate-500 mt-0.5">
+                                            {inq.shift === 'day' ? 'Daytime Shift' : 'Night Shift'}
+                                          </p>
+                                        </td>
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
+                                          <p className="font-mono font-semibold text-slate-900 tabular-nums">
+                                            {inq.guestCount} guests
+                                          </p>
+                                          <p className="text-[11px] text-slate-500 mt-0.5">
+                                            {inq.eventType}
+                                          </p>
+                                        </td>
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
+                                          {inq.quotedAmount > 0 ? (
+                                            <p className="font-mono font-semibold text-emerald-700 tabular-nums">
+                                              {formatCurrency(inq.quotedAmount)}
+                                            </p>
+                                          ) : (
+                                            <span className="text-[11px] text-slate-400">
+                                              Awaiting quote
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
+                                          <span
+                                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${
+                                              inq.status === 'confirmed'
+                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                : inq.status === 'pending'
+                                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                                  : inq.status === 'declined'
+                                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                                            }`}
+                                          >
+                                            {inq.status}
+                                          </span>
+                                        </td>
+                                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setExpandedBookingId(isOpen ? null : inq.id)
+                                            }
+                                            className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${
+                                              isOpen
+                                                ? 'border-[#14243A] bg-[#14243A] text-[#D5B477]'
+                                                : 'border-[#DFD6C5] bg-white text-[#14243A] hover:bg-[#F8F5EF]'
+                                            }`}
+                                          >
+                                            {isOpen ? 'Hide' : 'View'}
+                                          </button>
+                                        </td>
+                                      </tr>
+                                      {isOpen && (
+                                        <tr className="bg-[#FAF7F2]">
+                                          <td colSpan={7} className="px-5 py-4 border-t border-[#E7DFD1]">
+                                            <div className="grid grid-cols-3 gap-4 text-xs">
+                                              <div className="bg-white border border-[#E7DFD1] rounded-xl p-3.5 space-y-1.5">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6A2B]">
+                                                  Customer Message
+                                                </p>
+                                                <p className="text-slate-700 leading-relaxed">
+                                                  {inq.message || 'No additional message provided.'}
+                                                </p>
+                                              </div>
+                                              <div className="bg-white border border-[#E7DFD1] rounded-xl p-3.5 space-y-1.5">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6A2B]">
+                                                  Services Requested
+                                                </p>
+                                                {inq.servicesRequested.length > 0 ? (
+                                                  <div className="flex flex-wrap gap-1.5">
+                                                    {inq.servicesRequested.map((srv) => (
+                                                      <span
+                                                        key={srv}
+                                                        className="px-2 py-0.5 rounded-md bg-[#F8F5EF] border border-[#E7DFD1] text-[11px] text-[#14243A]"
+                                                      >
+                                                        {srv}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                ) : (
+                                                  <p className="text-slate-500">
+                                                    Venue hall only (no add-ons listed).
+                                                  </p>
+                                                )}
+                                              </div>
+                                              <div className="bg-white border border-[#E7DFD1] rounded-xl p-3.5 space-y-1.5">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6A2B]">
+                                                  Banquet Owner Response
+                                                </p>
+                                                <p className="text-slate-700">
+                                                  Status:{' '}
+                                                  <span className="font-semibold capitalize">
+                                                    {inq.status}
+                                                  </span>
+                                                </p>
+                                                <p className="text-slate-700">
+                                                  Quoted:{' '}
+                                                  <span className="font-mono font-semibold">
+                                                    {inq.quotedAmount > 0
+                                                      ? formatCurrency(inq.quotedAmount)
+                                                      : 'Not quoted yet'}
+                                                  </span>
+                                                </p>
+                                                <p className="text-slate-600 leading-relaxed">
+                                                  {inq.ownerNotes ||
+                                                    'No owner notes recorded yet.'}
+                                                </p>
+                                              </div>
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      )}
+                                    </React.Fragment>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
                           </div>
-                        </>
+                        </div>
                       )}
                     </div>
+                  ) : (
+                    <AdminAvailabilityCalendar
+                      venues={allVenues}
+                      slots={allSlots}
+                      adminUser={{
+                        uid: user.uid,
+                        email: user.email || '',
+                        displayName: user.displayName || 'Administrator',
+                      }}
+                      activityLogs={activityLogs}
+                      loadingLogs={loadingLogs}
+                      onRefreshData={onRefreshData}
+                      onActivityLogged={loadActivityLogs}
+                      onToast={showToast}
+                    />
                   )}
                 </div>
-              )}
+              ) : null}
 
               {/* ----------------------------------------------------------- */}
               {/* 6. SUPPORT MESSAGES INBOX */}
               {/* ----------------------------------------------------------- */}
-              {!editingVenue && !showCreateForm && section === 'support' && (
+              {!editingVenue && section === 'support' && (
                 <div className="space-y-6">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -1905,6 +2487,109 @@ export function AdminPanel({
                     </div>
                   )}
                 </div>
+              )}
+
+              {!editingVenue && section === 'funda' && (
+                <ManageFundaSection
+                  entries={fundEntries}
+                  venues={allVenues}
+                  loading={loadingFunda}
+                  onRefresh={loadFunda}
+                  onToast={showToast}
+                />
+              )}
+
+              {!editingVenue && section === 'banners' && (
+                <ManageBannersSection
+                  banners={bannersList}
+                  loading={loadingBanners}
+                  onRefresh={loadBanners}
+                  onToast={showToast}
+                />
+              )}
+
+              {!editingVenue && section === 'payments' && (
+                <PaymentsSection
+                  entries={fundEntries}
+                  loading={loadingFunda}
+                  onRefresh={loadFunda}
+                  onOpenFunda={() => setSection('funda')}
+                  onToast={showToast}
+                />
+              )}
+
+              {!editingVenue && section === 'refunds' && (
+                <RefundsSection inquiries={allInquiries} entries={fundEntries} />
+              )}
+
+              {!editingVenue && section === 'revenue' && (
+                <RevenueReportsSection
+                  entries={fundEntries}
+                  venues={allVenues}
+                  inquiries={allInquiries}
+                />
+              )}
+
+              {!editingVenue && section === 'categories' && (
+                <CategoriesSection
+                  venues={allVenues}
+                  onViewListings={() => setSection('listings')}
+                />
+              )}
+
+              {!editingVenue && section === 'reviews' && <ReviewsSection venues={allVenues} />}
+
+              {!editingVenue && section === 'verification' && (
+                <VerificationSection
+                  venues={allVenues}
+                  onOpenRegistration={() => setSection('approvals')}
+                />
+              )}
+
+              {!editingVenue && section === 'notifications' && (
+                <NotificationsCenterSection
+                  pendingVenues={pendingVenues}
+                  pendingInquiries={pendingInquiries}
+                  supportMessages={supportMessages}
+                  onNavigate={(target) => setSection(target)}
+                  onRefresh={async () => {
+                    await onRefreshData();
+                    await loadSupportMessages();
+                  }}
+                />
+              )}
+
+              {!editingVenue && section === 'complaints' && (
+                <ComplaintsSection
+                  messages={supportMessages}
+                  onRefresh={loadSupportMessages}
+                  onToast={showToast}
+                />
+              )}
+
+              {!editingVenue && section === 'roles' && (
+                <RolesPermissionsSection adminEmail={user.email || ''} users={usersList} />
+              )}
+
+              {!editingVenue && section === 'policies' && (
+                <TermsPoliciesSection onToast={showToast} />
+              )}
+
+              {!editingVenue && section === 'settings' && (
+                <GeneralSettingsSection onToast={showToast} />
+              )}
+
+              {!editingVenue && section === 'logs' && (
+                <ActivityLogsSection
+                  venues={allVenues}
+                  inquiries={allInquiries}
+                  supportMessages={supportMessages}
+                  fundEntries={fundEntries}
+                  banners={bannersList}
+                  activityLogs={activityLogs}
+                  loadingLogs={loadingLogs}
+                  onRefreshLogs={loadActivityLogs}
+                />
               )}
             </main>
           </>

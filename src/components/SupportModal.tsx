@@ -167,7 +167,7 @@ export function SupportModal({
 
   return (
     <div
-      className="fixed lg:absolute inset-0 z-50 bg-[#0D192B]/70 backdrop-blur-xs flex items-center justify-center p-3"
+      className="fixed inset-0 z-50 bg-[#0D192B]/70 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Online Support"
@@ -175,7 +175,7 @@ export function SupportModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[392px] max-h-[86%] bg-[#F8F5EF] rounded-3xl border-2 border-[#A67C37] shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-md max-h-[88dvh] bg-[#F8F5EF] rounded-3xl border-2 border-[#A67C37] shadow-2xl flex flex-col overflow-hidden">
         {/* Luxury Navy Header */}
         <div className="bg-gradient-to-b from-[#14243A] to-[#1B2F4B] px-4 py-3.5 text-white flex items-center justify-between gap-2 shrink-0 border-b border-[#D5B477]/30">
           <div className="flex items-center gap-2.5 min-w-0">
