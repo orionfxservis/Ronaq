@@ -30,6 +30,8 @@ function VenueImage({ src, alt, title, className = "" }) {
     {
       src: resolvedSrc,
       alt,
+      loading: "lazy",
+      decoding: "async",
       referrerPolicy: "no-referrer",
       onError: () => setFailed(true),
       className

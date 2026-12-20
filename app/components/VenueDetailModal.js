@@ -553,7 +553,7 @@ function VenueDetailModal({
                           )
                         ] })
                       ] }),
-                      /* @__PURE__ */ jsx("div", { className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-pan-x flex flex-nowrap items-center gap-1.5 no-scrollbar", children: SCHEDULE_MONTHS.map((m) => /* @__PURE__ */ jsx(
+                      /* @__PURE__ */ jsx("div", { className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-manipulation flex flex-nowrap items-center gap-1.5 no-scrollbar", children: SCHEDULE_MONTHS.map((m) => /* @__PURE__ */ jsx(
                         "button",
                         {
                           type: "button",

@@ -1,5 +1,5 @@
 import { jsx, jsxs } from "react/jsx-runtime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Headphones } from "lucide-react";
 function FloatingActions({
   onOpenSupport,
@@ -7,11 +7,21 @@ function FloatingActions({
   offsetBottomForNav = false
 }) {
   const [showTop, setShowTop] = useState(false);
+  const showTopRef = useRef(false);
   useEffect(() => {
+    let rafId = 0;
     const checkScroll = () => {
-      const containerY = scrollContainerRef?.current?.scrollTop ?? 0;
-      const winY = window.scrollY || document.documentElement.scrollTop || 0;
-      setShowTop(Math.max(containerY, winY) > 120);
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const containerY = scrollContainerRef?.current?.scrollTop ?? 0;
+        const winY = window.scrollY || document.documentElement.scrollTop || 0;
+        const next = Math.max(containerY, winY) > 120;
+        if (next !== showTopRef.current) {
+          showTopRef.current = next;
+          setShowTop(next);
+        }
+      });
     };
     checkScroll();
     window.addEventListener("scroll", checkScroll, { passive: true });
@@ -20,6 +30,7 @@ function FloatingActions({
       node.addEventListener("scroll", checkScroll, { passive: true });
     }
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", checkScroll);
       if (node) {
         node.removeEventListener("scroll", checkScroll);
@@ -48,7 +59,7 @@ function FloatingActions({
             title: "Go to top",
             "aria-hidden": !showTop,
             tabIndex: showTop ? 0 : -1,
-            className: `w-11 h-11 rounded-full bg-[#14243A] text-[#D5B477] border border-[#D5B477]/50 shadow-[0_8px_24px_rgba(13,25,43,0.28)] hover:bg-[#1E3454] hover:-translate-y-0.5 active:scale-95 transition-all duration-300 ease-out flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D5B477] ${showTop ? "opacity-100 translate-y-0 scale-100 pointer-events-auto" : "opacity-0 translate-y-2 scale-90 pointer-events-none"}`,
+            className: `w-11 h-11 rounded-full bg-[#14243A] text-[#D5B477] border border-[#D5B477]/50 shadow-[0_6px_16px_rgba(13,25,43,0.24)] hover:bg-[#1E3454] active:scale-95 transition-[opacity,transform] duration-200 ease-out flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D5B477] ${showTop ? "opacity-100 translate-y-0 scale-100 pointer-events-auto" : "opacity-0 translate-y-2 scale-90 pointer-events-none"}`,
             children: /* @__PURE__ */ jsx(ArrowUp, { className: "w-5 h-5" })
           }
         ),

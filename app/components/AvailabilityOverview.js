@@ -145,7 +145,7 @@ function AvailabilityOverview({
       "div",
       {
         "aria-label": "Select schedule month",
-        className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-pan-x scroll-px-4 px-4 pb-1 flex flex-nowrap items-center gap-2 no-scrollbar",
+        className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-manipulation scroll-px-4 px-4 pb-1 flex flex-nowrap items-center gap-2 no-scrollbar",
         children: SCHEDULE_MONTHS.map((m) => {
           const active = selectedMonth === m.key;
           return /* @__PURE__ */ jsx(
