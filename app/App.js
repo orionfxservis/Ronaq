@@ -248,7 +248,7 @@ function MobileVenueCard({
                   className: "w-full h-full object-cover object-center"
                 }
               ),
-              venue.featured && /* @__PURE__ */ jsx("span", { className: "absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#14243A]/92 border border-[#D5B477]/50 backdrop-blur-xs text-[9px] font-semibold text-[#D5B477] shadow-xs", children: "Featured" }),
+              venue.featured && /* @__PURE__ */ jsx("span", { className: "absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#14243A]/95 border border-[#D5B477]/50 text-[9px] font-semibold text-[#D5B477] shadow-xs", children: "Featured" }),
               /* @__PURE__ */ jsx(
                 "button",
                 {
@@ -258,7 +258,7 @@ function MobileVenueCard({
                     onToggleSave(venue.id);
                   },
                   "aria-label": saved ? `Remove ${venue.name} from saved` : `Save ${venue.name}`,
-                  className: `absolute top-1.5 right-1.5 rounded-full bg-white/95 backdrop-blur-xs flex items-center justify-center shadow-xs active:scale-90 transition-transform ${compact ? "w-7 h-7" : "w-8 h-8"}`,
+                  className: `absolute top-1.5 right-1.5 rounded-full bg-white/95 flex items-center justify-center shadow-xs active:scale-90 transition-transform ${compact ? "w-7 h-7" : "w-8 h-8"}`,
                   children: /* @__PURE__ */ jsx(
                     Heart,
                     {
@@ -390,7 +390,7 @@ function HorizontalCarouselSection({
       "div",
       {
         ref: trackRef,
-        className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-pan-x snap-x snap-mandatory scroll-px-4 px-4 pb-2.5 flex flex-nowrap items-stretch gap-2.5 pavilion-scrollbar-x",
+        className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-manipulation snap-x snap-proximity scroll-px-4 px-4 pb-2.5 flex flex-nowrap items-stretch gap-2.5 pavilion-scrollbar-x",
         children: [
           venues.map((venue) => /* @__PURE__ */ jsx(
             MobileVenueCard,
@@ -908,7 +908,7 @@ function App() {
     }));
   }, [liveBanners]);
   const isMobileAppActive = !isDesktop;
-  const mobileAppView = /* @__PURE__ */ jsx("div", { className: "flex flex-col items-center w-full", children: /* @__PURE__ */ jsxs("div", { className: "relative flex flex-col w-full min-h-[100dvh] bg-[#F8F5EF] overflow-hidden", children: [
+  const mobileAppView = /* @__PURE__ */ jsx("div", { className: "flex flex-col items-center w-full", children: /* @__PURE__ */ jsxs("div", { className: "relative flex flex-col w-full min-h-[100dvh] bg-[#F8F5EF] overflow-x-clip", children: [
     panel !== "customer" && /* @__PURE__ */ jsxs("header", { className: "shrink-0 mx-2 mt-2 bg-gradient-to-b from-[#14243A] to-[#1B2F4B] text-white rounded-[20px] border-2 border-[#A67C37] px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs", children: [
       /* @__PURE__ */ jsxs(
         "button",
@@ -958,8 +958,8 @@ function App() {
       "div",
       {
         ref: mobileScrollRef,
-        className: "flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-20 lg:pb-4 min-w-0",
-        children: panel === "customer" ? /* @__PURE__ */ jsxs("main", { className: "space-y-4 pb-6 min-w-0 overflow-x-hidden", children: [
+        className: "flex-1 pb-24 lg:pb-4 min-w-0",
+        children: panel === "customer" ? /* @__PURE__ */ jsxs("main", { className: "space-y-4 pb-6 min-w-0", children: [
           /* @__PURE__ */ jsxs("header", { className: "mx-2 mt-2 bg-gradient-to-b from-[#14243A] to-[#1B2F4B] text-white rounded-[22px] border-2 border-[#A67C37] px-3.5 pt-3 pb-3.5 space-y-2 shadow-[0_6px_18px_rgba(20,36,58,0.16)]", children: [
             /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
               /* @__PURE__ */ jsxs(
@@ -1172,7 +1172,7 @@ function App() {
                 " groups"
               ] })
             ] }),
-            /* @__PURE__ */ jsxs("div", { className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-pan-x scroll-px-4 px-4 pb-2 flex flex-nowrap items-center gap-1.5 pavilion-scrollbar-x", children: [
+            /* @__PURE__ */ jsxs("div", { className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-manipulation scroll-px-4 px-4 pb-2 flex flex-nowrap items-center gap-1.5 pavilion-scrollbar-x", children: [
               /* @__PURE__ */ jsx(
                 "button",
                 {
@@ -1469,7 +1469,7 @@ function App() {
       "nav",
       {
         "aria-label": "Mobile app navigation",
-        className: "fixed lg:sticky bottom-0 inset-x-0 z-30 shrink-0 bg-white/95 backdrop-blur-md border-t border-[#E7DFD1] pb-safe",
+        className: "fixed lg:sticky bottom-0 inset-x-0 z-30 shrink-0 bg-white border-t border-[#E7DFD1] pb-safe shadow-[0_-2px_10px_rgba(20,36,58,0.06)]",
         children: /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-5 h-16", children: [
           [
             {
