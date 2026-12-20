@@ -14,6 +14,7 @@ import {
   Clock,
   Compass,
   Copy,
+  Crosshair,
   ExternalLink,
   Filter,
   Headphones,
@@ -83,6 +84,7 @@ import {
   fetchAllCatererPosts,
   fetchAllCaterers
 } from "./lib/catererService.js";
+import { detectUserCity } from "./lib/locationService.js";
 const DEFAULT_FILTERS = {
   query: "",
   location: "",
@@ -478,6 +480,17 @@ function App() {
   const [allCaterers, setAllCaterers] = useState([]);
   const [allCatererPosts, setAllCatererPosts] = useState([]);
   const [catererSubmitNotice, setCatererSubmitNotice] = useState("");
+  const [detectedCity, setDetectedCity] = useState("");
+  const [detectingLocation, setDetectingLocation] = useState(false);
+  const userChangedLocationRef = useRef(false);
+  const [bookingFilters, setBookingFilters] = useState({
+    location: "",
+    query: "",
+    date: "",
+    shift: "any",
+    guestCapacity: "",
+    category: "all"
+  });
   const [liveVenues, setLiveVenues] = useState([]);
   const [liveBanners, setLiveBanners] = useState([]);
   const [managedVenues, setManagedVenues] = useState([]);
@@ -707,6 +720,14 @@ function App() {
       setOwnerInitialTab("venues");
       setPanel("register");
     } else if (target === "booking") {
+      setBookingFilters({
+        location: detectedCity || filters.location || "",
+        query: "",
+        date: "",
+        shift: "any",
+        guestCapacity: "",
+        category: "all"
+      });
       setPanel("booking");
     } else {
       setPanel(target);
@@ -754,6 +775,52 @@ function App() {
     }
     return Array.from(set).sort();
   }, [catalogVenues]);
+  const runAutoDetectCity = useCallback(async (force = false) => {
+    if (cityOptions.length === 0) return;
+    setDetectingLocation(true);
+    try {
+      const { rawCity, matchedCity } = await detectUserCity(cityOptions, force);
+      const bestCity = matchedCity || rawCity;
+      if (bestCity) {
+        setDetectedCity(bestCity);
+        if (matchedCity && (!userChangedLocationRef.current || force)) {
+          setFilters((prev) => ({ ...prev, location: matchedCity }));
+          setBookingFilters((prev) => ({ ...prev, location: matchedCity }));
+        } else if (force && bestCity) {
+          setBookingFilters((prev) => ({ ...prev, location: bestCity }));
+        }
+      }
+    } finally {
+      setDetectingLocation(false);
+    }
+  }, [cityOptions]);
+  useEffect(() => {
+    if (cityOptions.length > 0 && !detectedCity) {
+      void runAutoDetectCity(false);
+    }
+  }, [cityOptions, detectedCity, runAutoDetectCity]);
+  const bookingFilteredVenues = useMemo(() => {
+    const q = bookingFilters.query.trim().toLowerCase();
+    const minGuests = Number(bookingFilters.guestCapacity) || 0;
+    const loc = bookingFilters.location.trim().toLowerCase();
+    return catalogVenues.filter((v) => {
+      if (loc) {
+        const combined = `${v.area}, ${v.city} ${v.address} ${v.landmark}`.toLowerCase();
+        if (v.city.toLowerCase() !== loc && !combined.includes(loc)) return false;
+      }
+      if (q) {
+        const hay = `${v.name} ${v.area} ${v.city} ${v.country} ${v.address} ${CATEGORY_LABEL[v.category]}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (minGuests > 0 && v.maxCapacity < minGuests) return false;
+      if (bookingFilters.category !== "all" && v.category !== bookingFilters.category) return false;
+      if (bookingFilters.shift !== "any" && !venueSupportsShift(v, bookingFilters.shift)) return false;
+      if (bookingFilters.date && !isVenueAvailableForSearch(v, bookingFilters.date, bookingFilters.shift, catalogSlots)) {
+        return false;
+      }
+      return true;
+    });
+  }, [catalogVenues, catalogSlots, bookingFilters]);
   const areaOptions = useMemo(() => {
     const set = /* @__PURE__ */ new Set();
     const targetCity = filters.city.trim().toLowerCase();
@@ -1080,10 +1147,13 @@ function App() {
                   {
                     id: "mobile-location-select",
                     value: filters.location,
-                    onChange: (e) => setFilters((prev) => ({ ...prev, location: e.target.value })),
+                    onChange: (e) => {
+                      userChangedLocationRef.current = true;
+                      setFilters((prev) => ({ ...prev, location: e.target.value }));
+                    },
                     className: "w-full bg-transparent text-xs font-semibold text-[#14243A] focus:outline-none truncate cursor-pointer",
                     children: [
-                      /* @__PURE__ */ jsx("option", { value: "", children: "All Locations" }),
+                      /* @__PURE__ */ jsx("option", { value: "", children: detectingLocation ? "Detecting city..." : "All Locations" }),
                       locationOptions.map((loc) => /* @__PURE__ */ jsx("option", { value: loc, children: loc }, loc))
                     ]
                   }
@@ -1639,52 +1709,200 @@ function App() {
               }
             )
           ] })
-        ] }) : /* @__PURE__ */ jsxs("div", { className: "py-4 px-4 space-y-5", children: [
-          /* @__PURE__ */ jsxs("div", { children: [
+        ] }) : /* @__PURE__ */ jsxs("div", { className: "py-4 space-y-4 overflow-x-clip", children: [
+          /* @__PURE__ */ jsxs("div", { className: "px-4 space-y-1", children: [
             /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Book a Banquet" }),
-            /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 mt-0.5", children: "Select a banquet hall to check open shifts & send your booking request." })
+            /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600", children: "Your current city is selected automatically. Enter your event details to view available banquets, halls & ballrooms." })
           ] }),
-          /* @__PURE__ */ jsx("div", { className: "space-y-3", children: catalogVenues.map((venue) => {
-            const nextDate = nextAvailableMap[venue.id] ?? null;
-            return /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-3 flex items-center gap-3 shadow-xs", children: [
+          /* @__PURE__ */ jsxs("section", { "aria-label": "Booking search panel", className: "mx-3 bg-gradient-to-b from-[#14243A] to-[#1B2F4B] text-white rounded-[20px] border-2 border-[#A67C37] p-3.5 space-y-2.5 shadow-[0_6px_18px_rgba(20,36,58,0.14)]", children: [
+            /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxs("div", { className: "flex-1 min-w-0 h-9 rounded-xl bg-white text-[#14243A] px-2.5 flex items-center gap-1.5 border border-[#E7DFD1] shadow-xs", children: [
+                /* @__PURE__ */ jsx(MapPin, { className: "w-3.5 h-3.5 text-[#8C6A2B] shrink-0" }),
+                /* @__PURE__ */ jsx("label", { htmlFor: "booking-location-select", className: "sr-only", children: "Current city" }),
+                /* @__PURE__ */ jsxs(
+                  "select",
+                  {
+                    id: "booking-location-select",
+                    value: bookingFilters.location,
+                    onChange: (e) => {
+                      userChangedLocationRef.current = true;
+                      setBookingFilters((prev) => ({ ...prev, location: e.target.value }));
+                    },
+                    className: "w-full bg-transparent text-xs font-semibold text-[#14243A] focus:outline-none truncate cursor-pointer",
+                    children: [
+                      /* @__PURE__ */ jsx("option", { value: "", children: detectingLocation ? "Detecting current city..." : "All Cities" }),
+                      detectedCity && !locationOptions.includes(detectedCity) && /* @__PURE__ */ jsx("option", { value: detectedCity, children: `${detectedCity} (Current City)` }),
+                      locationOptions.map((loc) => /* @__PURE__ */ jsx("option", { value: loc, children: loc === detectedCity ? `${loc} (Current City)` : loc }, loc))
+                    ]
+                  }
+                )
+              ] }),
               /* @__PURE__ */ jsx(
-                VenueImage,
+                "button",
                 {
-                  src: venue.gallery[0],
-                  alt: venue.name,
-                  className: "w-20 h-20 rounded-xl object-cover shrink-0 border border-[#E7DFD1]"
+                  type: "button",
+                  onClick: () => void runAutoDetectCity(true),
+                  disabled: detectingLocation,
+                  "aria-label": "Detect my current city",
+                  title: "Detect my current city",
+                  className: "w-9 h-9 rounded-xl bg-white text-[#14243A] border border-[#D5B477]/70 flex items-center justify-center shadow-xs shrink-0 active:scale-95 transition-transform disabled:opacity-60",
+                  children: /* @__PURE__ */ jsx(Crosshair, { className: `w-4 h-4 text-[#8C6A2B] ${detectingLocation ? "animate-spin" : ""}` })
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxs("div", { className: "relative", children: [
+              /* @__PURE__ */ jsx("label", { htmlFor: "booking-banquet-search", className: "sr-only", children: "Search banquet, hall, ballroom or area" }),
+              /* @__PURE__ */ jsx(Search, { className: "w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" }),
+              /* @__PURE__ */ jsx(
+                "input",
+                {
+                  id: "booking-banquet-search",
+                  type: "text",
+                  value: bookingFilters.query,
+                  onChange: (e) => setBookingFilters((prev) => ({ ...prev, query: e.target.value })),
+                  placeholder: "Search banquet, hall, ballroom or area",
+                  className: "w-full h-9 pl-8 pr-8 rounded-xl bg-white text-xs text-[#14243A] placeholder:text-slate-500 border border-[#E7DFD1] shadow-xs focus:outline-none focus:ring-2 focus:ring-[#D5B477]"
                 }
               ),
-              /* @__PURE__ */ jsxs("div", { className: "min-w-0 flex-1 space-y-1", children: [
-                /* @__PURE__ */ jsx("p", { className: "text-[10px] font-semibold text-[#8C6A2B] truncate", children: CATEGORY_LABEL[venue.category] }),
-                /* @__PURE__ */ jsx("h2", { className: "font-display text-sm font-semibold text-[#14243A] truncate", children: venue.name }),
-                /* @__PURE__ */ jsxs("p", { className: "text-[11px] text-slate-500 truncate", children: [
-                  venue.area,
-                  " · ",
-                  venue.minCapacity,
-                  "–",
-                  venue.maxCapacity,
-                  " guests"
-                ] }),
-                /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2 pt-1", children: [
-                  /* @__PURE__ */ jsx("span", { className: "text-[11px] font-bold text-[#14243A] font-mono tabular-nums", children: venue.pricingEnabled && venue.startingPrice > 0 ? formatCurrency(venue.startingPrice) : "Custom Quote" }),
-                  /* @__PURE__ */ jsx(
-                    "button",
-                    {
-                      type: "button",
-                      onClick: () => {
-                        setSelectedInitialDate(nextDate || void 0);
-                        setSelectedVenue(venue);
-                      },
-                      className: "h-8 px-3.5 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-[11px] font-bold active:scale-95 transition-transform shrink-0",
-                      children: "Book Now"
-                    }
-                  )
-                ] })
+              bookingFilters.query && /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setBookingFilters((prev) => ({ ...prev, query: "" })),
+                  "aria-label": "Clear search",
+                  className: "absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#14243A]",
+                  children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-2 gap-2", children: [
+              /* @__PURE__ */ jsxs("div", { className: "space-y-1", children: [
+                /* @__PURE__ */ jsx("label", { htmlFor: "booking-event-date", className: "block text-[10px] font-semibold uppercase tracking-wide text-[#D5B477]", children: "Event Date" }),
+                /* @__PURE__ */ jsx(
+                  "input",
+                  {
+                    id: "booking-event-date",
+                    type: "date",
+                    value: bookingFilters.date,
+                    onChange: (e) => setBookingFilters((prev) => ({ ...prev, date: e.target.value })),
+                    className: "w-full h-9 px-2.5 rounded-xl bg-white text-xs font-medium text-[#14243A] border border-[#E7DFD1] focus:outline-none focus:ring-2 focus:ring-[#D5B477]"
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ jsxs("div", { className: "space-y-1", children: [
+                /* @__PURE__ */ jsx("label", { htmlFor: "booking-guests", className: "block text-[10px] font-semibold uppercase tracking-wide text-[#D5B477]", children: "Guests" }),
+                /* @__PURE__ */ jsx(
+                  "input",
+                  {
+                    id: "booking-guests",
+                    type: "number",
+                    min: 1,
+                    value: bookingFilters.guestCapacity,
+                    onChange: (e) => setBookingFilters((prev) => ({ ...prev, guestCapacity: e.target.value })),
+                    placeholder: "e.g. 300",
+                    className: "w-full h-9 px-2.5 rounded-xl bg-white text-xs font-medium text-[#14243A] placeholder:text-slate-400 border border-[#E7DFD1] focus:outline-none focus:ring-2 focus:ring-[#D5B477]"
+                  }
+                )
               ] })
-            ] }, `book_${venue.id}`);
-          }) }),
-          /* @__PURE__ */ jsxs("div", { className: "space-y-2.5 pt-2 border-t border-[#E7DFD1]", children: [
+            ] }),
+            /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-2 gap-2", children: [
+              /* @__PURE__ */ jsxs("div", { className: "space-y-1", children: [
+                /* @__PURE__ */ jsx("label", { htmlFor: "booking-shift", className: "block text-[10px] font-semibold uppercase tracking-wide text-[#D5B477]", children: "Shift" }),
+                /* @__PURE__ */ jsxs(
+                  "select",
+                  {
+                    id: "booking-shift",
+                    value: bookingFilters.shift,
+                    onChange: (e) => setBookingFilters((prev) => ({ ...prev, shift: e.target.value })),
+                    className: "w-full h-9 px-2.5 rounded-xl bg-white text-xs font-semibold text-[#14243A] border border-[#E7DFD1] focus:outline-none",
+                    children: [
+                      /* @__PURE__ */ jsx("option", { value: "any", children: "Day or Night" }),
+                      /* @__PURE__ */ jsx("option", { value: "day", children: "Daytime" }),
+                      /* @__PURE__ */ jsx("option", { value: "night", children: "Night" })
+                    ]
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ jsxs("div", { className: "space-y-1", children: [
+                /* @__PURE__ */ jsx("label", { htmlFor: "booking-category", className: "block text-[10px] font-semibold uppercase tracking-wide text-[#D5B477]", children: "Venue Type" }),
+                /* @__PURE__ */ jsxs(
+                  "select",
+                  {
+                    id: "booking-category",
+                    value: bookingFilters.category,
+                    onChange: (e) => setBookingFilters((prev) => ({ ...prev, category: e.target.value })),
+                    className: "w-full h-9 px-2.5 rounded-xl bg-white text-xs font-semibold text-[#14243A] border border-[#E7DFD1] focus:outline-none",
+                    children: [
+                      /* @__PURE__ */ jsx("option", { value: "all", children: "All Banquets & Halls" }),
+                      VENUE_CATEGORIES.map((cat) => /* @__PURE__ */ jsx("option", { value: cat.value, children: cat.label }, cat.value))
+                    ]
+                  }
+                )
+              ] })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxs("section", { className: "px-4 space-y-3", children: [
+            /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+              /* @__PURE__ */ jsxs("h2", { className: "font-display text-base font-semibold text-[#14243A]", children: [
+                bookingFilters.location ? `Available in ${bookingFilters.location}` : "Available Banquets, Halls & Ballrooms",
+                " (",
+                bookingFilteredVenues.length,
+                ")"
+              ] }),
+              (bookingFilters.query || bookingFilters.date || bookingFilters.guestCapacity || bookingFilters.shift !== "any" || bookingFilters.category !== "all" || bookingFilters.location) && /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setBookingFilters({
+                    location: "",
+                    query: "",
+                    date: "",
+                    shift: "any",
+                    guestCapacity: "",
+                    category: "all"
+                  }),
+                  className: "text-[11px] font-semibold text-[#8C6A2B] underline shrink-0",
+                  children: "Show All Cities"
+                }
+              )
+            ] }),
+            bookingFilteredVenues.length === 0 ? /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-6 text-center space-y-2", children: [
+              /* @__PURE__ */ jsx(Building2, { className: "w-7 h-7 text-[#8C6A2B] mx-auto" }),
+              /* @__PURE__ */ jsx("p", { className: "text-sm font-semibold text-[#14243A]", children: "No available banquets match this search" }),
+              /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-500", children: "Try choosing another city, date, shift, or guest capacity." }),
+              /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setBookingFilters({
+                    location: "",
+                    query: "",
+                    date: "",
+                    shift: "any",
+                    guestCapacity: "",
+                    category: "all"
+                  }),
+                  className: "mt-1 h-9 px-4 rounded-xl bg-[#14243A] text-[#D5B477] text-xs font-bold",
+                  children: "Show All Available Banquets"
+                }
+              )
+            ] }) : /* @__PURE__ */ jsx("div", { className: "space-y-3", children: bookingFilteredVenues.map((venue) => /* @__PURE__ */ jsx(
+              MobileVenueCard,
+              {
+                venue,
+                compact: false,
+                saved: savedIds.includes(venue.id),
+                onToggleSave: toggleSaveVenue,
+                nextAvailableDate: bookingFilters.date || nextAvailableMap[venue.id] || null,
+                onSelect: (v) => {
+                  setSelectedInitialDate(bookingFilters.date || nextAvailableMap[v.id] || void 0);
+                  setSelectedVenue(v);
+                }
+              },
+              `booking_card_${venue.id}`
+            )) })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "px-4 space-y-2.5 pt-2 border-t border-[#E7DFD1]", children: [
             /* @__PURE__ */ jsx("h2", { className: "font-display text-base font-semibold text-[#14243A]", children: "My Banquet Bookings" }),
             !user ? /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-4 flex items-center justify-between gap-3", children: [
               /* @__PURE__ */ jsxs("div", { className: "min-w-0", children: [
@@ -1695,7 +1913,7 @@ function App() {
             ] }) : customerInquiries.length === 0 ? /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-5 text-center space-y-1", children: [
               /* @__PURE__ */ jsx(ClipboardList, { className: "w-6 h-6 text-[#8C6A2B] mx-auto" }),
               /* @__PURE__ */ jsx("p", { className: "text-xs font-semibold text-[#14243A]", children: "No bookings submitted yet" }),
-              /* @__PURE__ */ jsx("p", { className: "text-[11px] text-slate-500", children: "Tap “Book Now” on any banquet above to send your request." })
+              /* @__PURE__ */ jsx("p", { className: "text-[11px] text-slate-500", children: "Tap any available banquet above to view details and send your booking inquiry." })
             ] }) : customerInquiries.map((inq) => /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-3.5 space-y-1.5", children: [
               /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
                 /* @__PURE__ */ jsx("p", { className: "text-sm font-bold text-[#14243A] truncate", children: inq.venueName }),
