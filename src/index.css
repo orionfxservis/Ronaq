@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-950: #0d192b;
+  --color-navy-900: #14243a;
+  --color-navy-800: #1e3454;
+  --color-gold-400: #d5b477;
+  --color-gold-500: #c4a05d;
+  --color-gold-700: #8c6a2b;
+  --color-gold-100: #f6efe1;
+  --color-gold-200: #e7d8b9;
+  --color-ivory-50: #f8f5ef;
+  --color-ivory-100: #f0eadf;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #f8f5ef;
+    color: #14243a;
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-urdu {
+    font-family: "Noto Naskh Arabic", "Geeza Pro", "Tahoma", serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Visible luxury horizontal scrollbar for mobile cards & categories */
+.pavilion-scrollbar-x {
+  scrollbar-width: thin;
+  scrollbar-color: #c4a05d #eae2d3;
+  -webkit-overflow-scrolling: touch;
+}
+.pavilion-scrollbar-x::-webkit-scrollbar {
+  height: 6px;
+}
+.pavilion-scrollbar-x::-webkit-scrollbar-track {
+  background: #eae2d3;
+  border-radius: 9999px;
+  margin-inline: 16px;
+}
+.pavilion-scrollbar-x::-webkit-scrollbar-thumb {
+  background: #c4a05d;
+  border-radius: 9999px;
+}
+.pavilion-scrollbar-x::-webkit-scrollbar-thumb:hover {
+  background: #14243a;
+}
+
+@keyframes pavilion-marquee-rtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.pavilion-banner-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: pavilion-marquee-rtl 32s linear infinite;
+}
+.pavilion-banner-track:hover,
+.pavilion-banner-track:active,
+.pavilion-banner-track:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
