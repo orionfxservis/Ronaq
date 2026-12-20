@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Search,
   SlidersHorizontal,
+  Smartphone,
   Star,
   UserCircle2,
   Users,
