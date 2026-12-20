@@ -1045,21 +1045,8 @@ function App() {
                   {
                     type: "button",
                     onClick: () => openMobileScreen("register"),
-                    className: "h-8 px-2.5 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-[10px] font-bold shadow-xs whitespace-nowrap active:scale-95 transition-transform",
+                    className: "h-8 px-3 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-[11px] font-bold shadow-xs whitespace-nowrap active:scale-95 transition-transform",
                     children: "Register Banquet"
-                  }
-                ),
-                /* @__PURE__ */ jsxs(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => setSupportModalOpen(true),
-                    "aria-label": "Support",
-                    className: "h-8 px-2 rounded-xl bg-white/10 hover:bg-white/20 border border-[#D5B477]/45 text-[#F8F5EF] text-[10px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 active:scale-95 transition-transform",
-                    children: [
-                      /* @__PURE__ */ jsx(Headphones, { className: "w-3.5 h-3.5 text-[#D5B477]" }),
-                      /* @__PURE__ */ jsx("span", { children: "Support" })
-                    ]
                   }
                 ),
                 user ? /* @__PURE__ */ jsx(
