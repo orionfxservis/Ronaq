@@ -1,0 +1,25 @@
+{
+  "name": "Ronaq (رونق) — Shade Hall & Banquet Venues",
+  "short_name": "Ronaq",
+  "description": "Discover and book shade halls and banquet venues with live availability calendars, verified reviews, and owner dashboards.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8F5EF",
+  "theme_color": "#14243A",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
