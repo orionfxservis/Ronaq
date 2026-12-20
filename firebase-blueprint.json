@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted platform administrator record.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["active", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII profile record for authenticated customers and banquet owners.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["customer", "owner"] },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "role", "businessName", "createdAt", "updatedAt"]
+    },
+    "Venue": {
+      "title": "Venue",
+      "description": "Public commercial listing for a registered banquet or shade hall.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "managerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "wedding_banquet",
+            "marriage_hall",
+            "marquee",
+            "event_hall",
+            "conference_hall",
+            "birthday_party_hall",
+            "corporate_event_venue"
+          ]
+        },
+        "banquetPhone": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "altPhone": { "type": "string", "maxLength": 30 },
+        "establishedYear": { "type": "number" },
+        "website": { "type": "string", "maxLength": 200 },
+        "facebookUrl": { "type": "string", "maxLength": 200 },
+        "instagramUrl": { "type": "string", "maxLength": 200 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "landmark": { "type": "string", "maxLength": 120 },
+        "postalCode": { "type": "string", "maxLength": 20 },
+        "mapLat": { "type": "number" },
+        "mapLng": { "type": "number" },
+        "mapPlaceId": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "sizeSqFt": { "type": "number" },
+        "minCapacity": { "type": "number" },
+        "maxCapacity": { "type": "number" },
+        "hallCount": { "type": "number" },
+        "hallNames": { "type": "array" },
+        "seatingArrangement": {
+          "type": "string",
+          "enum": ["theatre_style", "round_table", "sofa_seating", "mixed_seating", "custom_arrangement"]
+        },
+        "parkingCapacity": { "type": "number" },
+        "shiftAvailability": { "type": "string", "enum": ["day_and_night", "night_only", "day_only"] },
+        "amenities": { "type": "array" },
+        "gallery": { "type": "array" },
+        "pricingEnabled": { "type": "boolean" },
+        "startingPrice": { "type": "number" },
+        "pricingNote": { "type": "string", "maxLength": 300 },
+        "priceTable": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "ratingAvg": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "paused"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "managerName",
+        "name",
+        "category",
+        "banquetPhone",
+        "altPhone",
+        "establishedYear",
+        "website",
+        "facebookUrl",
+        "instagramUrl",
+        "country",
+        "city",
+        "area",
+        "address",
+        "landmark",
+        "postalCode",
+        "mapLat",
+        "mapLng",
+        "mapPlaceId",
+        "description",
+        "sizeSqFt",
+        "minCapacity",
+        "maxCapacity",
+        "hallCount",
+        "hallNames",
+        "seatingArrangement",
+        "parkingCapacity",
+        "shiftAvailability",
+        "amenities",
+        "gallery",
+        "pricingEnabled",
+        "startingPrice",
+        "pricingNote",
+        "priceTable",
+        "featured",
+        "approvalStatus",
+        "rejectionReason",
+        "ratingAvg",
+        "reviewCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VenuePrivateContact": {
+      "title": "VenuePrivateContact",
+      "description": "PII-isolated owner and manager mobile/email details restricted to venue owner and platform admin.",
+      "type": "object",
+      "properties": {
+        "venueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerMobile": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "ownerEmail": { "type": "string", "maxLength": 120 },
+        "managerMobile": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["venueId", "ownerId", "ownerMobile", "ownerEmail", "managerMobile", "updatedAt"]
+    },
+    "AvailabilitySlot": {
+      "title": "AvailabilitySlot",
+      "description": "Booked or blocked date/shift record for a registered banquet venue (no PII).",
+      "type": "object",
+      "properties": {
+        "venueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "month": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "shift": { "type": "string", "enum": ["day", "night"] },
+        "status": { "type": "string", "enum": ["booked", "blocked"] },
+        "eventType": { "type": "string", "maxLength": 60 },
+        "inquiryId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "venueId",
+        "ownerId",
+        "date",
+        "month",
+        "shift",
+        "status",
+        "eventType",
+        "inquiryId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingInquiry": {
+      "title": "BookingInquiry",
+      "description": "Private booking inquiry submitted by a customer to a venue owner (PII isolated to customer, owner, and admin).",
+      "type": "object",
+      "properties": {
+        "venueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "venueName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerPhone": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "customerEmail": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "eventDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "month": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "shift": { "type": "string", "enum": ["day", "night"] },
+        "guestCount": { "type": "number" },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "servicesRequested": { "type": "array" },
+        "message": { "type": "string", "maxLength": 1000 },
+        "quotedAmount": { "type": "number" },
+        "ownerNotes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "declined", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "venueId",
+        "venueName",
+        "ownerId",
+        "customerId",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "eventDate",
+        "month",
+        "shift",
+        "guestCount",
+        "eventType",
+        "servicesRequested",
+        "message",
+        "quotedAmount",
+        "ownerNotes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VenueReview": {
+      "title": "VenueReview",
+      "description": "User review for a registered banquet or shade hall.",
+      "type": "object",
+      "properties": {
+        "venueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "rating": { "type": "number" },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "venueId",
+        "authorId",
+        "authorName",
+        "rating",
+        "eventType",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Online support message sent by an authenticated user to Ronaq platform administrators.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "userEmail": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 30 },
+        "category": {
+          "type": "string",
+          "enum": ["booking_issue", "venue_listing", "account_help", "pricing_payment", "other"]
+        },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["open", "in_review", "resolved"] },
+        "adminReply": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "userEmail",
+        "userPhone",
+        "category",
+        "subject",
+        "message",
+        "status",
+        "adminReply",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator membership documents."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated customer and banquet owner profiles."
+    },
+    "/venues/{venueId}": {
+      "schema": { "$ref": "#/entities/Venue" },
+      "description": "Registered banquets and shade halls with approval workflow and Google Maps coordinates."
+    },
+    "/venues/{venueId}/privateContact/{docId}": {
+      "schema": { "$ref": "#/entities/VenuePrivateContact" },
+      "description": "PII-isolated owner and manager mobile/email details."
+    },
+    "/venues/{venueId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/VenueReview" },
+      "description": "Verified user reviews for each venue."
+    },
+    "/availabilitySlots/{slotId}": {
+      "schema": { "$ref": "#/entities/AvailabilitySlot" },
+      "description": "Non-PII booked and blocked shift slots for calendar and monthly charts."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/BookingInquiry" },
+      "description": "Private customer booking inquiries and owner status responses."
+    },
+    "/supportMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Private user support messages and administrator replies."
+    }
+  }
+}

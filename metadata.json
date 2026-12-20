@@ -1,0 +1,6 @@
+{
+  "name": "Pavilion — Shade Hall & Banquet Venues",
+  "description": "Discover and book shade halls and banquet venues with live availability calendars, optional pricing tables, verified reviews, and an owner and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
