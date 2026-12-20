@@ -10,6 +10,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Clock,
   Compass,
   Copy,
@@ -29,6 +30,7 @@ import {
   Star,
   UserCircle2,
   Users,
+  UtensilsCrossed,
   X
 } from "lucide-react";
 import {
@@ -66,6 +68,9 @@ import {
   venueSupportsShift
 } from "./lib/dateUtils.js";
 import { AvailabilityOverview } from "./components/AvailabilityOverview.js";
+import { CaterersView } from "./components/CaterersView.js";
+import { CatererForm } from "./components/CatererForm.js";
+import { CatererDashboard } from "./components/CatererDashboard.js";
 import { OwnerPanel } from "./components/OwnerPanel.js";
 import { AdminPanel } from "./components/AdminPanel.js";
 import { LandingPage } from "./components/LandingPage.js";
@@ -73,6 +78,11 @@ import { VenueDetailModal } from "./components/VenueDetailModal.js";
 import { SupportModal } from "./components/SupportModal.js";
 import { FloatingActions } from "./components/FloatingActions.js";
 import { VenueImage } from "./components/VenueImage.js";
+import {
+  createCatererRegistration,
+  fetchAllCatererPosts,
+  fetchAllCaterers
+} from "./lib/catererService.js";
 const DEFAULT_FILTERS = {
   query: "",
   location: "",
@@ -463,6 +473,11 @@ function App() {
   }, []);
   const [panel, setPanel] = useState("customer");
   const [ownerInitialTab, setOwnerInitialTab] = useState("venues");
+  const [registerMode, setRegisterMode] = useState("choose");
+  const [bookingHubTab, setBookingHubTab] = useState("customer");
+  const [allCaterers, setAllCaterers] = useState([]);
+  const [allCatererPosts, setAllCatererPosts] = useState([]);
+  const [catererSubmitNotice, setCatererSubmitNotice] = useState("");
   const [liveVenues, setLiveVenues] = useState([]);
   const [liveBanners, setLiveBanners] = useState([]);
   const [managedVenues, setManagedVenues] = useState([]);
@@ -574,14 +589,18 @@ function App() {
   const refreshData = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [activeVenues, slots, activeBanners2] = await Promise.all([
+      const [activeVenues, slots, activeBanners2, caterersAll, catererPostsAll] = await Promise.all([
         fetchActiveVenues(),
         fetchAllAvailabilitySlots(),
-        fetchActiveBanners().catch(() => [])
+        fetchActiveBanners().catch(() => []),
+        fetchAllCaterers().catch(() => []),
+        fetchAllCatererPosts().catch(() => [])
       ]);
       setLiveVenues(activeVenues);
       setLiveSlots(slots);
       setLiveBanners(activeBanners2);
+      setAllCaterers(caterersAll);
+      setAllCatererPosts(catererPostsAll);
       if (user) {
         const [ownedOrAll, ownInq, custInq, supMsgs] = await Promise.all([
           fetchOwnerVenues(user.uid, isAdmin),
@@ -672,17 +691,37 @@ function App() {
     }
   };
   const openMobileScreen = (target) => {
+    setCatererSubmitNotice("");
     if (target === "register") {
+      setRegisterMode("choose");
+      setPanel("register");
+    } else if (target === "register_banquet") {
+      setRegisterMode("banquet");
       setOwnerInitialTab("register");
-      setPanel("owner");
+      setPanel("register");
+    } else if (target === "register_caterer") {
+      setRegisterMode("caterer");
+      setPanel("register");
     } else if (target === "owner") {
+      setRegisterMode("owner_manage");
       setOwnerInitialTab("venues");
-      setPanel("owner");
+      setPanel("register");
+    } else if (target === "booking") {
+      setPanel("booking");
     } else {
       setPanel(target);
     }
     scrollMobileTop();
   };
+  const myCaterers = useMemo(() => {
+    const uid = user?.uid || "guest_caterer";
+    return allCaterers.filter((c) => !c.isShowcase && (c.ownerId === uid || (isAdmin && !c.isShowcase)));
+  }, [allCaterers, user, isAdmin]);
+  const myCatererPosts = useMemo(() => {
+    const uid = user?.uid || "guest_caterer";
+    const myIds = new Set(myCaterers.map((c) => c.id));
+    return allCatererPosts.filter((p) => !p.isShowcase && (p.ownerId === uid || myIds.has(p.catererId)));
+  }, [allCatererPosts, myCaterers, user]);
   const usingShowcase = liveVenues.length === 0;
   const catalogVenues = useMemo(
     () => usingShowcase ? SHOWCASE_VENUES : liveVenues,
@@ -928,31 +967,46 @@ function App() {
                   ")"
                 ] })
               ] }),
-              /* @__PURE__ */ jsx("p", { className: "text-[11px] text-[#D5B477] leading-tight truncate", children: panel === "calendar" ? "Monthly Schedule" : ownerInitialTab === "register" ? "Register Your Banquet" : "Banquet Owner Panel" })
+              /* @__PURE__ */ jsx("p", { className: "text-[11px] text-[#D5B477] leading-tight truncate", children: panel === "calendar" ? "Monthly Schedule" : panel === "caterers" ? "Verified Caterers & Menus" : panel === "register" ? (registerMode === "caterer" ? "Register as Caterer" : registerMode === "banquet" ? "Register Your Banquet" : registerMode === "owner_manage" ? "Banquet Owner Console" : registerMode === "caterer_manage" ? "Caterer Dashboard" : "Register Business") : "Book a Banquet" })
             ] })
           ]
         }
       ),
-      /* @__PURE__ */ jsx("div", { className: "flex items-center gap-2 shrink-0", children: user ? /* @__PURE__ */ jsx(
-        "button",
-        {
-          type: "button",
-          onClick: () => void handleSignOut(),
-          "aria-label": "Sign out",
-          title: user.displayName || user.email || "Account",
-          className: "h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/30 flex items-center justify-center text-[#F8F5EF] transition-colors",
-          children: /* @__PURE__ */ jsx(LogOut, { className: "w-4 h-4" })
-        }
-      ) : /* @__PURE__ */ jsx(
-        "button",
-        {
-          type: "button",
-          onClick: () => void handleSignIn(),
-          "aria-label": "Sign in",
-          className: "h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/30 flex items-center justify-center text-[#F8F5EF] transition-colors",
-          children: /* @__PURE__ */ jsx(UserCircle2, { className: "w-4 h-4" })
-        }
-      ) })
+      /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-1.5 shrink-0", children: [
+        /* @__PURE__ */ jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setSupportModalOpen(true),
+            "aria-label": "Support",
+            className: "h-9 px-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/40 inline-flex items-center gap-1 text-[11px] font-semibold text-[#F8F5EF] transition-colors shrink-0",
+            children: [
+              /* @__PURE__ */ jsx(Headphones, { className: "w-3.5 h-3.5 text-[#D5B477]" }),
+              /* @__PURE__ */ jsx("span", { children: "Support" })
+            ]
+          }
+        ),
+        user ? /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => void handleSignOut(),
+            "aria-label": "Sign out",
+            title: user.displayName || user.email || "Account",
+            className: "h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/30 flex items-center justify-center text-[#F8F5EF] transition-colors",
+            children: /* @__PURE__ */ jsx(LogOut, { className: "w-4 h-4" })
+          }
+        ) : /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => void handleSignIn(),
+            "aria-label": "Sign in",
+            className: "h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/30 flex items-center justify-center text-[#F8F5EF] transition-colors",
+            children: /* @__PURE__ */ jsx(UserCircle2, { className: "w-4 h-4" })
+          }
+        )
+      ] })
     ] }),
     /* @__PURE__ */ jsx(
       "div",
@@ -991,8 +1045,21 @@ function App() {
                   {
                     type: "button",
                     onClick: () => openMobileScreen("register"),
-                    className: "h-8 px-3 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-[11px] font-bold shadow-xs whitespace-nowrap active:scale-95 transition-transform",
+                    className: "h-8 px-2.5 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-[10px] font-bold shadow-xs whitespace-nowrap active:scale-95 transition-transform",
                     children: "Register Banquet"
+                  }
+                ),
+                /* @__PURE__ */ jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setSupportModalOpen(true),
+                    "aria-label": "Support",
+                    className: "h-8 px-2 rounded-xl bg-white/10 hover:bg-white/20 border border-[#D5B477]/45 text-[#F8F5EF] text-[10px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 active:scale-95 transition-transform",
+                    children: [
+                      /* @__PURE__ */ jsx(Headphones, { className: "w-3.5 h-3.5 text-[#D5B477]" }),
+                      /* @__PURE__ */ jsx("span", { children: "Support" })
+                    ]
                   }
                 ),
                 user ? /* @__PURE__ */ jsx(
@@ -1435,7 +1502,13 @@ function App() {
               }
             )
           ] })
-        ] }) : panel === "calendar" ? /* @__PURE__ */ jsx(
+        ] }) : panel === "caterers" ? /* @__PURE__ */ jsx(
+          CaterersView,
+          {
+            caterers: allCaterers,
+            posts: allCatererPosts
+          }
+        ) : panel === "calendar" ? /* @__PURE__ */ jsx(
           AvailabilityOverview,
           {
             venues: catalogVenues,
@@ -1445,24 +1518,217 @@ function App() {
               setSelectedVenue(venue);
             }
           }
-        ) : /* @__PURE__ */ jsx(
-          OwnerPanel,
-          {
-            user,
-            isAdmin,
-            initialTab: ownerInitialTab,
-            myVenues: myOwnedVenues,
-            allSlots: liveSlots,
-            ownerInquiries: myOwnedInquiries,
-            customerInquiries,
-            onSignIn: handleSignIn,
-            onRefreshData: refreshData,
-            onPreviewVenue: (venue) => {
-              setSelectedInitialDate(void 0);
-              setSelectedVenue(venue);
-            }
-          }
-        )
+        ) : panel === "register" ? /* @__PURE__ */ jsxs("div", { className: "py-4 px-4 space-y-4", children: [
+          catererSubmitNotice && /* @__PURE__ */ jsxs("div", { className: "rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-2", children: [
+            /* @__PURE__ */ jsx("p", { className: "text-xs font-bold text-emerald-900", children: catererSubmitNotice }),
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: () => setRegisterMode("caterer_manage"), className: "h-9 px-3.5 rounded-xl bg-[#14243A] text-[#D5B477] text-xs font-bold", children: "Open Caterer Dashboard" })
+          ] }),
+          registerMode === "choose" ? /* @__PURE__ */ jsxs("div", { className: "space-y-4", children: [
+            /* @__PURE__ */ jsxs("div", { children: [
+              /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Register on Ronaq" }),
+              /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 mt-1", children: "Choose whether you are listing a banquet hall or a catering service." })
+            ] }),
+            /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-1 gap-3", children: [
+              /* @__PURE__ */ jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setOwnerInitialTab("register");
+                    setRegisterMode("banquet");
+                  },
+                  className: "p-4 rounded-2xl bg-white border-2 border-[#E7DFD1] hover:border-[#D5B477] text-left flex items-start gap-3.5 shadow-xs active:scale-[0.99] transition-transform",
+                  children: [
+                    /* @__PURE__ */ jsx("div", { className: "w-12 h-12 rounded-2xl bg-[#14243A] text-[#D5B477] flex items-center justify-center shrink-0", children: /* @__PURE__ */ jsx(Building2, { className: "w-6 h-6" }) }),
+                    /* @__PURE__ */ jsxs("div", { className: "space-y-1", children: [
+                      /* @__PURE__ */ jsx("h2", { className: "font-display text-lg font-semibold text-[#14243A]", children: "Register Banquet" }),
+                      /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 leading-relaxed", children: "List your marriage hall, marquee, shade hall, or lawn with shift availability & pricing." })
+                    ] })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setRegisterMode("caterer"),
+                  className: "p-4 rounded-2xl bg-white border-2 border-[#E7DFD1] hover:border-[#D5B477] text-left flex items-start gap-3.5 shadow-xs active:scale-[0.99] transition-transform",
+                  children: [
+                    /* @__PURE__ */ jsx("div", { className: "w-12 h-12 rounded-2xl bg-[#D5B477] text-[#14243A] flex items-center justify-center shrink-0", children: /* @__PURE__ */ jsx(UtensilsCrossed, { className: "w-6 h-6" }) }),
+                    /* @__PURE__ */ jsxs("div", { className: "space-y-1", children: [
+                      /* @__PURE__ */ jsx("h2", { className: "font-display text-lg font-semibold text-[#14243A]", children: "Register as Caterer" }),
+                      /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 leading-relaxed", children: "List your catering business, cuisines, food packages, PDF menu & gallery for Admin verification." })
+                    ] })
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxs("div", { className: "pt-2 border-t border-[#E7DFD1] space-y-2", children: [
+              /* @__PURE__ */ jsx("p", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-500", children: "Already Registered?" }),
+              /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-2 gap-2", children: [
+                /* @__PURE__ */ jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      setOwnerInitialTab("venues");
+                      setRegisterMode("owner_manage");
+                    },
+                    className: "h-10 px-3 rounded-xl border border-[#E7DFD1] bg-white text-xs font-semibold text-[#14243A] hover:bg-[#FAF7F2]",
+                    children: "Manage My Banquets"
+                  }
+                ),
+                /* @__PURE__ */ jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setRegisterMode("caterer_manage"),
+                    className: "h-10 px-3 rounded-xl border border-[#E7DFD1] bg-white text-xs font-semibold text-[#14243A] hover:bg-[#FAF7F2]",
+                    children: "Caterer Posts & Profile"
+                  }
+                )
+              ] })
+            ] })
+          ] }) : registerMode === "banquet" || registerMode === "owner_manage" ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", children: [
+            /* @__PURE__ */ jsxs("button", { type: "button", onClick: () => setRegisterMode("choose"), className: "inline-flex items-center gap-1 text-xs font-semibold text-[#8C6A2B]", children: [
+              /* @__PURE__ */ jsx(ChevronLeft, { className: "w-4 h-4" }),
+              "Back to Registration Options"
+            ] }),
+            /* @__PURE__ */ jsx(
+              OwnerPanel,
+              {
+                user,
+                isAdmin,
+                initialTab: registerMode === "banquet" ? "register" : "venues",
+                myVenues: myOwnedVenues,
+                allSlots: liveSlots,
+                ownerInquiries: myOwnedInquiries,
+                customerInquiries,
+                onSignIn: handleSignIn,
+                onRefreshData: refreshData,
+                onPreviewVenue: (venue) => {
+                  setSelectedInitialDate(void 0);
+                  setSelectedVenue(venue);
+                }
+              }
+            )
+          ] }) : registerMode === "caterer_manage" ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", children: [
+            /* @__PURE__ */ jsxs("button", { type: "button", onClick: () => setRegisterMode("choose"), className: "inline-flex items-center gap-1 text-xs font-semibold text-[#8C6A2B]", children: [
+              /* @__PURE__ */ jsx(ChevronLeft, { className: "w-4 h-4" }),
+              "Back to Registration Options"
+            ] }),
+            /* @__PURE__ */ jsx(
+              CatererDashboard,
+              {
+                user,
+                myCaterers,
+                myPosts: myCatererPosts,
+                onRegisterCaterer: () => setRegisterMode("caterer"),
+                onRefreshCaterers: refreshData
+              }
+            )
+          ] }) : /* @__PURE__ */ jsxs("div", { className: "space-y-3", children: [
+            /* @__PURE__ */ jsxs("button", { type: "button", onClick: () => setRegisterMode("choose"), className: "inline-flex items-center gap-1 text-xs font-semibold text-[#8C6A2B]", children: [
+              /* @__PURE__ */ jsx(ChevronLeft, { className: "w-4 h-4" }),
+              "Back to Registration Options"
+            ] }),
+            /* @__PURE__ */ jsxs("div", { children: [
+              /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Register as Caterer" }),
+              /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 mt-0.5", children: "Submit your catering profile and PDF menu for Ronaq Admin approval." })
+            ] }),
+            /* @__PURE__ */ jsx(
+              CatererForm,
+              {
+                defaultOwnerName: user?.displayName || "",
+                isAdmin,
+                onCancel: () => setRegisterMode("choose"),
+                onSubmit: async (data) => {
+                  await createCatererRegistration(user?.uid || "guest_caterer", data, false);
+                  await refreshData();
+                  setCatererSubmitNotice("Catering business submitted! Once Ronaq Admin approves your registration, your profile & approved posts will appear live on Mobile.");
+                  setRegisterMode("choose");
+                  scrollMobileTop();
+                }
+              }
+            )
+          ] })
+        ] }) : /* @__PURE__ */ jsxs("div", { className: "py-4 px-4 space-y-5", children: [
+          /* @__PURE__ */ jsxs("div", { children: [
+            /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Book a Banquet" }),
+            /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 mt-0.5", children: "Select a banquet hall to check open shifts & send your booking request." })
+          ] }),
+          /* @__PURE__ */ jsx("div", { className: "space-y-3", children: catalogVenues.map((venue) => {
+            const nextDate = nextAvailableMap[venue.id] ?? null;
+            return /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-3 flex items-center gap-3 shadow-xs", children: [
+              /* @__PURE__ */ jsx(
+                VenueImage,
+                {
+                  src: venue.gallery[0],
+                  alt: venue.name,
+                  className: "w-20 h-20 rounded-xl object-cover shrink-0 border border-[#E7DFD1]"
+                }
+              ),
+              /* @__PURE__ */ jsxs("div", { className: "min-w-0 flex-1 space-y-1", children: [
+                /* @__PURE__ */ jsx("p", { className: "text-[10px] font-semibold text-[#8C6A2B] truncate", children: CATEGORY_LABEL[venue.category] }),
+                /* @__PURE__ */ jsx("h2", { className: "font-display text-sm font-semibold text-[#14243A] truncate", children: venue.name }),
+                /* @__PURE__ */ jsxs("p", { className: "text-[11px] text-slate-500 truncate", children: [
+                  venue.area,
+                  " · ",
+                  venue.minCapacity,
+                  "–",
+                  venue.maxCapacity,
+                  " guests"
+                ] }),
+                /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2 pt-1", children: [
+                  /* @__PURE__ */ jsx("span", { className: "text-[11px] font-bold text-[#14243A] font-mono tabular-nums", children: venue.pricingEnabled && venue.startingPrice > 0 ? formatCurrency(venue.startingPrice) : "Custom Quote" }),
+                  /* @__PURE__ */ jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => {
+                        setSelectedInitialDate(nextDate || void 0);
+                        setSelectedVenue(venue);
+                      },
+                      className: "h-8 px-3.5 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-[11px] font-bold active:scale-95 transition-transform shrink-0",
+                      children: "Book Now"
+                    }
+                  )
+                ] })
+              ] })
+            ] }, `book_${venue.id}`);
+          }) }),
+          /* @__PURE__ */ jsxs("div", { className: "space-y-2.5 pt-2 border-t border-[#E7DFD1]", children: [
+            /* @__PURE__ */ jsx("h2", { className: "font-display text-base font-semibold text-[#14243A]", children: "My Banquet Bookings" }),
+            !user ? /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-4 flex items-center justify-between gap-3", children: [
+              /* @__PURE__ */ jsxs("div", { className: "min-w-0", children: [
+                /* @__PURE__ */ jsx("p", { className: "text-xs font-semibold text-[#14243A]", children: "Track your booking requests" }),
+                /* @__PURE__ */ jsx("p", { className: "text-[11px] text-slate-500", children: "Sign in with Google to view confirmation updates." })
+              ] }),
+              /* @__PURE__ */ jsx("button", { type: "button", onClick: () => void handleSignIn(), className: "h-9 px-3.5 rounded-xl bg-[#14243A] text-[#D5B477] text-xs font-bold shrink-0", children: "Sign In" })
+            ] }) : customerInquiries.length === 0 ? /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-5 text-center space-y-1", children: [
+              /* @__PURE__ */ jsx(ClipboardList, { className: "w-6 h-6 text-[#8C6A2B] mx-auto" }),
+              /* @__PURE__ */ jsx("p", { className: "text-xs font-semibold text-[#14243A]", children: "No bookings submitted yet" }),
+              /* @__PURE__ */ jsx("p", { className: "text-[11px] text-slate-500", children: "Tap “Book Now” on any banquet above to send your request." })
+            ] }) : customerInquiries.map((inq) => /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-3.5 space-y-1.5", children: [
+              /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+                /* @__PURE__ */ jsx("p", { className: "text-sm font-bold text-[#14243A] truncate", children: inq.venueName }),
+                /* @__PURE__ */ jsx("span", { className: `px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize ${inq.status === "confirmed" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : inq.status === "declined" || inq.status === "cancelled" ? "bg-rose-50 text-rose-800 border border-rose-200" : "bg-amber-50 text-amber-900 border border-amber-200"}`, children: inq.status })
+              ] }),
+              /* @__PURE__ */ jsxs("p", { className: "text-xs text-slate-600", children: [
+                formatShortDate(inq.eventDate),
+                " · ",
+                inq.shift === "day" ? "Daytime" : "Night",
+                " · ",
+                inq.guestCount,
+                " guests"
+              ] }),
+              inq.ownerNotes && /* @__PURE__ */ jsxs("p", { className: "text-[11px] text-slate-500 pt-1 border-t border-[#F0EAE0]", children: [
+                "Owner note: ",
+                inq.ownerNotes
+              ] })
+            ] }, inq.id))
+          ] })
+        ] })
       }
     ),
     /* @__PURE__ */ jsx(
@@ -1470,78 +1736,63 @@ function App() {
       {
         "aria-label": "Mobile app navigation",
         className: "fixed lg:sticky bottom-0 inset-x-0 z-30 shrink-0 bg-white border-t border-[#E7DFD1] pb-safe shadow-[0_-2px_10px_rgba(20,36,58,0.06)]",
-        children: /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-5 h-16", children: [
-          [
-            {
-              id: "customer",
-              label: "Explore",
-              icon: Compass,
-              active: panel === "customer" && !supportModalOpen
-            },
-            {
-              id: "calendar",
-              label: "Schedule",
-              icon: CalendarDays,
-              active: panel === "calendar" && !supportModalOpen
-            },
-            {
-              id: "register",
-              label: "Register",
-              icon: Plus,
-              active: panel === "owner" && ownerInitialTab === "register" && !supportModalOpen
-            },
-            {
-              id: "owner",
-              label: "Owner",
-              icon: Building2,
-              active: panel === "owner" && ownerInitialTab !== "register" && !supportModalOpen
-            }
-          ].map((tab) => {
-            const Icon = tab.icon;
-            return /* @__PURE__ */ jsxs(
-              "button",
-              {
-                type: "button",
-                onClick: () => {
-                  setSupportModalOpen(false);
-                  openMobileScreen(tab.id);
-                },
-                className: `relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${tab.active ? "text-[#14243A] font-semibold" : "text-slate-500"}`,
-                children: [
-                  tab.active && /* @__PURE__ */ jsx(
-                    "span",
-                    {
-                      className: "absolute top-0 inset-x-3 h-[2.5px] rounded-full bg-[#D5B477]",
-                      "aria-hidden": "true"
-                    }
-                  ),
-                  /* @__PURE__ */ jsx(Icon, { className: "w-5 h-5" }),
-                  /* @__PURE__ */ jsx("span", { children: tab.label })
-                ]
-              },
-              tab.id
-            );
-          }),
-          /* @__PURE__ */ jsxs(
+        children: /* @__PURE__ */ jsx("div", { className: "grid grid-cols-5 h-16", children: [
+          {
+            id: "customer",
+            label: "Explore",
+            icon: Compass,
+            active: panel === "customer" && !supportModalOpen
+          },
+          {
+            id: "caterers",
+            label: "Caterers",
+            icon: UtensilsCrossed,
+            active: panel === "caterers" && !supportModalOpen
+          },
+          {
+            id: "calendar",
+            label: "Schedule",
+            icon: CalendarDays,
+            active: panel === "calendar" && !supportModalOpen
+          },
+          {
+            id: "register",
+            label: "Register",
+            icon: Plus,
+            active: panel === "register" && !supportModalOpen
+          },
+          {
+            id: "booking",
+            label: "Booking",
+            icon: ClipboardList,
+            active: (panel === "booking" || panel === "owner") && !supportModalOpen
+          }
+        ].map((tab) => {
+          const Icon = tab.icon;
+          return /* @__PURE__ */ jsxs(
             "button",
             {
               type: "button",
-              onClick: () => setSupportModalOpen(true),
-              className: `relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${supportModalOpen ? "text-[#14243A] font-semibold" : "text-[#8C6A2B]"}`,
+              onClick: () => {
+                setSupportModalOpen(false);
+                openMobileScreen(tab.id);
+              },
+              className: `relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${tab.active ? "text-[#14243A] font-semibold" : "text-slate-500"}`,
               children: [
-                supportModalOpen && /* @__PURE__ */ jsx(
+                tab.active && /* @__PURE__ */ jsx(
                   "span",
                   {
                     className: "absolute top-0 inset-x-3 h-[2.5px] rounded-full bg-[#D5B477]",
                     "aria-hidden": "true"
                   }
                 ),
-                /* @__PURE__ */ jsx(Headphones, { className: "w-5 h-5" }),
-                /* @__PURE__ */ jsx("span", { children: "Support" })
+                /* @__PURE__ */ jsx(Icon, { className: "w-5 h-5" }),
+                /* @__PURE__ */ jsx("span", { children: tab.label })
               ]
-            }
-          )
-        ] })
+            },
+            tab.id
+          );
+        }) })
       }
     ),
     filterSheetOpen && /* @__PURE__ */ jsxs(
