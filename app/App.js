@@ -85,6 +85,7 @@ import {
   fetchAllCaterers
 } from "./lib/catererService.js";
 import { detectUserCity } from "./lib/locationService.js";
+import { subscribeLiveSync } from "./lib/liveSyncService.js";
 const DEFAULT_FILTERS = {
   query: "",
   location: "",
@@ -641,6 +642,10 @@ function App() {
     if (authReady) {
       void refreshData();
     }
+  }, [authReady, refreshData]);
+  useEffect(() => {
+    if (!authReady) return;
+    return subscribeLiveSync(refreshData);
   }, [authReady, refreshData]);
   const scrollMobileTop = () => {
     if (mobileScrollRef.current) {
