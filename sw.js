@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ronaq-pwa-v13';
+const CACHE_NAME = 'ronaq-pwa-v14';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
