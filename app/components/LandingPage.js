@@ -221,13 +221,23 @@ function LandingPage({
       setContactBusy(false);
     }
   };
+  const handleGoHome = (e) => {
+    e.preventDefault();
+    try {
+      const cleanPath = window.location.pathname.replace(/\/index\.html$/, "/");
+      window.history.replaceState(null, "", cleanPath + window.location.search);
+    } catch {
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const currentSlide = HERO_SLIDES[slideIndex];
   return /* @__PURE__ */ jsxs("div", { id: "home", className: "min-h-screen flex flex-col bg-[#F8F5EF] text-[#14243A] pt-16", children: [
     /* @__PURE__ */ jsx("header", { className: "fixed top-0 inset-x-0 z-50 bg-[#14243A]/95 backdrop-blur-md text-[#F8F5EF] border-b border-[#D5B477]/20 shadow-sm", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8", children: [
       /* @__PURE__ */ jsxs(
         "a",
         {
-          href: "#home",
+          href: "./",
+          onClick: handleGoHome,
           className: "flex items-center gap-2.5 font-display text-2xl font-semibold tracking-tight text-[#F8F5EF] whitespace-nowrap shrink-0",
           children: [
             /* @__PURE__ */ jsx("img", { src: "./assets/images/ronaq-logo.jpg", alt: "Ronaq (رونق) Logo", className: "w-10 h-10 rounded-xl object-cover border border-[#D5B477]/70 bg-[#07152B] shadow-xs shrink-0" }),
@@ -247,7 +257,8 @@ function LandingPage({
         /* @__PURE__ */ jsx(
           "a",
           {
-            href: "#home",
+            href: "./",
+            onClick: handleGoHome,
             className: "hover:text-[#D5B477] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
             children: "Home"
           }
@@ -1127,7 +1138,8 @@ function LandingPage({
           /* @__PURE__ */ jsxs(
             "a",
             {
-              href: "#home",
+              href: "./",
+              onClick: handleGoHome,
               className: "inline-flex items-center gap-3 font-display text-2xl font-semibold tracking-tight text-[#F8F5EF]",
               children: [
                 /* @__PURE__ */ jsx("img", { src: "./assets/images/ronaq-logo.jpg", alt: "Ronaq (رونق) Logo", className: "w-12 h-12 rounded-xl object-cover border border-[#D5B477]/70 bg-[#07152B] shadow-xs shrink-0" }),
@@ -1148,7 +1160,7 @@ function LandingPage({
         /* @__PURE__ */ jsxs("div", { className: "md:col-span-2 space-y-3", children: [
           /* @__PURE__ */ jsx("h3", { className: "text-sm font-semibold text-[#D5B477]", children: "Navigation" }),
           /* @__PURE__ */ jsxs("ul", { className: "space-y-2 text-sm text-[#F8F5EF]/75", children: [
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#home", className: "hover:text-[#D5B477] transition-colors", children: "Home" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./", onClick: handleGoHome, className: "hover:text-[#D5B477] transition-colors", children: "Home" }) }),
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#venues", className: "hover:text-[#D5B477] transition-colors", children: "Venues" }) }),
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#caterers", className: "hover:text-[#D5B477] transition-colors", children: "Caterers" }) }),
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#how-it-works", className: "hover:text-[#D5B477] transition-colors", children: "How It Works" }) }),
