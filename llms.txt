@@ -40,6 +40,8 @@
 - Contact Us: https://orionfxservis.github.io/Ronaq/contact/
 - Blog: https://orionfxservis.github.io/Ronaq/blog/
 - FAQs: https://orionfxservis.github.io/Ronaq/faqs/
+- Privacy Policy: https://orionfxservis.github.io/Ronaq/privacy-policy/
+- Terms of Service: https://orionfxservis.github.io/Ronaq/terms-of-service/
 - Sitemap: https://orionfxservis.github.io/Ronaq/sitemap.xml
 
 ## Official Website
