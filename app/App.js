@@ -2470,6 +2470,8 @@ function App() {
         LandingPage,
         {
           venues: catalogVenues,
+          caterers: allCaterers,
+          catererPosts: allCatererPosts,
           banners: liveBanners,
           user,
           onSignIn: handleSignIn,
