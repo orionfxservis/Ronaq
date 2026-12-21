@@ -531,38 +531,68 @@ function App() {
   const [copiedDomain, setCopiedDomain] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(() => window.__ronaqDeferredInstallPrompt || null);
   const [installDismissed, setInstallDismissed] = useState(false);
-  const [isInstalledApp, setIsInstalledApp] = useState(() =>
-    Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator?.standalone)
-  );
+  const [isInstalledApp, setIsInstalledApp] = useState(() => {
+    const standalone = Boolean(
+      window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator?.standalone
+    );
+    if (standalone) return true;
+    try {
+      return window.localStorage.getItem("ronaq_pwa_installed") === "1" && !window.__ronaqDeferredInstallPrompt;
+    } catch {
+      return false;
+    }
+  });
   const mobileScrollRef = useRef(null);
   useEffect(() => {
     const syncPrompt = () => {
       if (window.__ronaqDeferredInstallPrompt) {
         setInstallPrompt(window.__ronaqDeferredInstallPrompt);
+        setIsInstalledApp(false);
+        try {
+          window.localStorage.removeItem("ronaq_pwa_installed");
+        } catch {
+        }
       }
     };
     const onInstalled = () => {
       setIsInstalledApp(true);
       setInstallPrompt(null);
       window.__ronaqDeferredInstallPrompt = null;
+      try {
+        window.localStorage.setItem("ronaq_pwa_installed", "1");
+      } catch {
+      }
+    };
+    const mq = window.matchMedia?.("(display-mode: standalone)");
+    const onDisplayChange = (ev) => {
+      if (ev.matches) setIsInstalledApp(true);
     };
     window.addEventListener("ronaq-install-available", syncPrompt);
     window.addEventListener("appinstalled", onInstalled);
+    mq?.addEventListener?.("change", onDisplayChange);
     syncPrompt();
     return () => {
       window.removeEventListener("ronaq-install-available", syncPrompt);
       window.removeEventListener("appinstalled", onInstalled);
+      mq?.removeEventListener?.("change", onDisplayChange);
     };
   }, []);
   const handleInstallAndroidApp = async () => {
-    if (!installPrompt) return;
+    if (!installPrompt) return false;
     try {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
       if (choice?.outcome === "accepted") {
         setIsInstalledApp(true);
+        try {
+          window.localStorage.setItem("ronaq_pwa_installed", "1");
+        } catch {
+        }
+        return true;
       }
+      return false;
     } catch {
+      return false;
     } finally {
       setInstallPrompt(null);
       window.__ronaqDeferredInstallPrompt = null;
@@ -2484,7 +2514,10 @@ function App() {
             setSelectedInitialDate(void 0);
             setSelectedVenue(venue);
           },
-          onOpenAdmin: openAdminConsole
+          onOpenAdmin: openAdminConsole,
+          isInstalledApp,
+          canDirectInstall: Boolean(installPrompt),
+          onInstallApp: handleInstallAndroidApp
         }
       ),
       selectedVenue && /* @__PURE__ */ jsx(
