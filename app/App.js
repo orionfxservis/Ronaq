@@ -2208,7 +2208,7 @@ function App() {
       }
     )
   ] }) });
-  return /* @__PURE__ */ jsxs("div", { className: "min-h-[100dvh] bg-[#F2EDE3] text-[#14243A] flex flex-col overflow-x-hidden", children: [
+  return /* @__PURE__ */ jsxs("div", { className: "min-h-[100dvh] bg-[#F2EDE3] text-[#14243A] flex flex-col overflow-x-clip", children: [
     quotaExceeded && /* @__PURE__ */ jsx(
       "div",
       {
