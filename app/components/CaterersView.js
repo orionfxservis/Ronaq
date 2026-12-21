@@ -1,5 +1,5 @@
 import { jsx, jsxs } from "react/jsx-runtime";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   ChefHat,
@@ -31,6 +31,33 @@ function CatererDetailModal({ caterer, posts, onClose }) {
     () => posts.filter((p) => p.catererId === caterer.id && p.approvalStatus === "approved"),
     [posts, caterer.id]
   );
+  useEffect(() => {
+    if (caterer.isShowcase || caterer.approvalStatus !== "approved") return;
+    const scriptId = "ronaq-caterer-jsonld";
+    const existing = document.getElementById(scriptId);
+    if (existing) existing.remove();
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "FoodEstablishment",
+      name: caterer.businessName,
+      telephone: caterer.businessPhone || undefined,
+      servesCuisine: caterer.cuisineTypes?.length ? caterer.cuisineTypes : undefined,
+      areaServed: caterer.serviceAreas || "Pakistan",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: caterer.businessAddress || undefined,
+        addressCountry: "PK"
+      }
+    };
+    const script = document.createElement("script");
+    script.id = scriptId;
+    script.type = "application/ld+json";
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  }, [caterer]);
 
   return /* @__PURE__ */ jsx("div", { className: "fixed inset-0 z-50 bg-[#0D192B]/75 flex items-end sm:items-center justify-center p-0 sm:p-4", role: "dialog", "aria-modal": "true", "aria-label": caterer.businessName, children: /* @__PURE__ */ jsxs("div", { className: "w-full sm:max-w-lg max-h-[92dvh] bg-[#F8F5EF] rounded-t-3xl sm:rounded-3xl border border-[#E7DFD1] flex flex-col overflow-hidden shadow-2xl", children: [
     /* @__PURE__ */ jsxs("div", { className: "shrink-0 px-4 py-3 bg-[#14243A] text-[#F8F5EF] flex items-center justify-between gap-3 border-b border-[#D5B477]/30", children: [

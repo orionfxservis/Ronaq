@@ -115,6 +115,35 @@ function VenueDetailModal({
       active = false;
     };
   }, [venue.id, venue.isShowcase]);
+  useEffect(() => {
+    if (venue.isShowcase || venue.approvalStatus !== "approved") return;
+    const scriptId = "ronaq-venue-jsonld";
+    const existing = document.getElementById(scriptId);
+    if (existing) existing.remove();
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "EventVenue",
+      name: venue.name,
+      description: venue.description || undefined,
+      telephone: venue.banquetPhone || undefined,
+      maximumAttendeeCapacity: venue.maxCapacity || undefined,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: venue.address || undefined,
+        addressLocality: venue.city || undefined,
+        addressRegion: venue.area || undefined,
+        addressCountry: venue.country || "PK"
+      }
+    };
+    const script = document.createElement("script");
+    script.id = scriptId;
+    script.type = "application/ld+json";
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  }, [venue]);
   const calendarCells = useMemo(() => {
     const { year, monthIndex0 } = parseMonthKey(calendarMonth);
     const totalDays = getDaysInMonth(year, monthIndex0);

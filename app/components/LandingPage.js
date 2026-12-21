@@ -304,9 +304,9 @@ function LandingPage({
             /* @__PURE__ */ jsx(
               "h1",
               {
-                className: "font-display font-semibold tracking-tight text-[#14243A] leading-[1.08] text-balance",
-                style: { fontSize: "clamp(2.45rem, 4.1vw, 3.75rem)" },
-                children: "Book grand banquet halls with live date clarity."
+                className: "font-display font-semibold tracking-tight text-[#14243A] leading-[1.12] text-balance",
+                style: { fontSize: "clamp(2rem, 3.25vw, 2.95rem)" },
+                children: "Ronaq (رونق) – Banquet Booking, Marquees & Catering Services in Pakistan"
               }
             ),
             /* @__PURE__ */ jsx("p", { className: "text-base leading-relaxed text-[#14243A]/75 max-w-[54ch]", children: "Ronaq (رونق) brings verified wedding banquets, architectural marquees, and corporate event spaces together with real-time daytime and night shift calendars, clear guest capacities, and direct owner inquiries." }),
@@ -706,72 +706,162 @@ function LandingPage({
           )) })
         ] })
       ] }),
-      /* @__PURE__ */ jsx("section", { id: "about-us", className: "bg-[#EFE8DC] py-20 scroll-mt-16 border-y border-[#E2D8C7]", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center", children: [
-        /* @__PURE__ */ jsxs("div", { className: "lg:col-span-6 space-y-5", children: [
-          /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "About Us · Ronaq (رونق)" }),
-          /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: "Pakistan's trusted platform for verified banquets, caterers & seamless event booking" }),
-          /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/75 leading-relaxed max-w-[56ch]", children: "Ronaq (رونق) brings families, event planners, banquet hall owners, and verified caterers together in one transparent platform. Customers browse live shift availability and downloadable catering menus on mobile, while administrators verify every hall, caterer, and post from the dedicated laptop console." }),
-          /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-4 pt-2", children: [
-            /* @__PURE__ */ jsxs(
-              "button",
-              {
-                type: "button",
-                onClick: () => onOpenAdmin("overview"),
-                className: "h-12 px-7 rounded-xl bg-[#14243A] text-[#D5B477] text-sm font-semibold hover:bg-[#1E3454] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0",
-                children: [
-                  /* @__PURE__ */ jsx(ShieldCheck, { className: "w-4 h-4" }),
-                  "Open Admin Panel"
-                ]
-              }
-            ),
-            /* @__PURE__ */ jsx(
-              "button",
-              {
-                type: "button",
-                onClick: () => onOpenAdmin("approvals"),
-                className: "text-sm font-semibold text-[#14243A] hover:text-[#8C6A2B] underline underline-offset-4 whitespace-nowrap shrink-0",
-                children: "Review Banquet Registration"
-              }
-            )
-          ] })
-        ] }),
-        /* @__PURE__ */ jsx("div", { className: "lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4", children: [
-          {
-            section: "overview",
-            title: "Dashboard",
-            desc: "Live KPIs across registrations, Funda net balance, banners, and shift bookings."
-          },
-          {
-            section: "approvals",
-            title: "Banquet Registration",
-            desc: "Verify owner and manager contacts, map pins, and publish approved banquets."
-          },
-          {
-            section: "funda",
-            title: "Manage Funda",
-            desc: "Record registration fees, booking commissions, payouts, and platform expenses."
-          },
-          {
-            section: "banners",
-            title: "Manage Banners",
-            desc: "Publish, edit, reorder, and hide promotional banners synced to the app."
-          }
-        ].map((card) => /* @__PURE__ */ jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => onOpenAdmin(card.section),
-            className: "text-left bg-white border border-[#E2D8C7] hover:border-[#C4A05D] rounded-2xl p-6 space-y-2 transition-colors group",
-            children: [
-              /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-                /* @__PURE__ */ jsx("h3", { className: "font-display text-lg font-semibold text-[#14243A] group-hover:text-[#8C6A2B] transition-colors", children: card.title }),
-                /* @__PURE__ */ jsx(ArrowRight, { className: "w-4 h-4 text-[#8C6A2B] shrink-0" })
+      /* @__PURE__ */ jsx("section", { id: "about-us", className: "bg-[#EFE8DC] py-20 scroll-mt-16 border-y border-[#E2D8C7]", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 space-y-12", children: [
+        /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-10 items-start", children: [
+          /* @__PURE__ */ jsxs("div", { className: "lg:col-span-7 space-y-4", children: [
+            /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "About Us" }),
+            /* @__PURE__ */ jsxs("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: [
+              "About Ronaq ",
+              /* @__PURE__ */ jsxs("span", { className: "font-urdu text-[0.9em] text-[#8C6A2B]", children: [
+                "(",
+                /* @__PURE__ */ jsx("bdi", { lang: "ur", dir: "rtl", children: "رونق" }),
+                ")"
+              ] })
+            ] }),
+            /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/80 leading-relaxed", children: "Ronaq is an online banquet, marquee and catering discovery platform designed to help people find suitable event venues and catering services in Pakistan." }),
+            /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/80 leading-relaxed", children: "Whether you are planning a wedding, Mehndi, Barat, Walima, engagement, birthday celebration or corporate event, Ronaq helps you explore available venues, compare facilities, discover catering businesses and submit booking inquiries." }),
+            /* @__PURE__ */ jsxs("div", { className: "pt-2 space-y-2.5", children: [
+              /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-[#14243A]", children: "Our Platform Services" }),
+              /* @__PURE__ */ jsxs("ul", { className: "space-y-2 text-sm text-[#14243A]/80 leading-relaxed", children: [
+                /* @__PURE__ */ jsxs("li", { className: "flex items-start gap-2.5", children: [
+                  /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 text-[#8C6A2B] shrink-0 mt-0.5" }),
+                  /* @__PURE__ */ jsxs("span", { children: [
+                    /* @__PURE__ */ jsx("strong", { className: "text-[#14243A]", children: "Banquet Booking: " }),
+                    "Discover marriage halls, wedding venues and banquet facilities."
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxs("li", { className: "flex items-start gap-2.5", children: [
+                  /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 text-[#8C6A2B] shrink-0 mt-0.5" }),
+                  /* @__PURE__ */ jsxs("span", { children: [
+                    /* @__PURE__ */ jsx("strong", { className: "text-[#14243A]", children: "Marquee & Lawn Discovery: " }),
+                    "Explore outdoor marquees, event lawns and covered venues."
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxs("li", { className: "flex items-start gap-2.5", children: [
+                  /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 text-[#8C6A2B] shrink-0 mt-0.5" }),
+                  /* @__PURE__ */ jsxs("span", { children: [
+                    /* @__PURE__ */ jsx("strong", { className: "text-[#14243A]", children: "Catering Services: " }),
+                    "Find catering businesses, food menus, cuisines and event packages."
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxs("li", { className: "flex items-start gap-2.5", children: [
+                  /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 text-[#8C6A2B] shrink-0 mt-0.5" }),
+                  /* @__PURE__ */ jsxs("span", { children: [
+                    /* @__PURE__ */ jsx("strong", { className: "text-[#14243A]", children: "Availability Discovery: " }),
+                    "Explore event dates and venue availability."
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxs("li", { className: "flex items-start gap-2.5", children: [
+                  /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 text-[#8C6A2B] shrink-0 mt-0.5" }),
+                  /* @__PURE__ */ jsxs("span", { children: [
+                    /* @__PURE__ */ jsx("strong", { className: "text-[#14243A]", children: "Business Registration: " }),
+                    "Allow banquet owners and catering businesses to list their services."
+                  ] })
+                ] })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsx("p", { className: "text-sm text-[#14243A]/75 leading-relaxed pt-1", children: "Ronaq aims to make event venue discovery and booking inquiries easier, more organized and more convenient for customers and event businesses across Pakistan." })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "lg:col-span-5 space-y-4", children: [
+            /* @__PURE__ */ jsxs("div", { className: "bg-[#14243A] text-[#F8F5EF] border border-[#D5B477]/40 rounded-2xl p-6 space-y-4 shadow-sm", children: [
+              /* @__PURE__ */ jsxs("div", { className: "space-y-1", children: [
+                /* @__PURE__ */ jsx("p", { className: "text-xs font-bold uppercase tracking-wider text-[#D5B477]", children: "Platform Identity" }),
+                /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-[#F8F5EF]", children: "Ronaq (رونق) at a Glance" })
               ] }),
-              /* @__PURE__ */ jsx("p", { className: "text-xs text-[#14243A]/70 leading-relaxed", children: card.desc })
-            ]
+              /* @__PURE__ */ jsxs("dl", { className: "divide-y divide-white/10 text-xs", children: [
+                [
+                  { label: "Brand", value: "Ronaq" },
+                  { label: "Urdu Name", value: "رونق", urdu: true },
+                  { label: "Business Type", value: "Event venue and catering marketplace" },
+                  { label: "Primary Market", value: "Pakistan" },
+                  { label: "Main Services", value: "Banquets, marquees and catering" },
+                  { label: "Audience", value: "Customers, banquet owners and catering businesses" }
+                ].map((row) => /* @__PURE__ */ jsxs("div", { className: "py-2.5 flex items-start justify-between gap-4", children: [
+                  /* @__PURE__ */ jsx("dt", { className: "text-[#D5B477] font-semibold shrink-0", children: row.label }),
+                  /* @__PURE__ */ jsx("dd", { className: `text-right text-[#F8F5EF]/90 ${row.urdu ? "font-urdu text-sm" : ""}`, children: row.value })
+                ] }, row.label))
+              ] }),
+              /* @__PURE__ */ jsxs("div", { className: "pt-2 flex flex-wrap items-center gap-3", children: [
+                /* @__PURE__ */ jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => onOpenAdmin("overview"),
+                    className: "h-10 px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-xs font-bold hover:bg-[#C4A05D] transition-colors inline-flex items-center gap-1.5",
+                    children: [
+                      /* @__PURE__ */ jsx(ShieldCheck, { className: "w-4 h-4" }),
+                      "Open Admin Panel"
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsx("a", { href: "./about/", className: "text-xs font-semibold text-[#D5B477] hover:underline underline-offset-4", children: "Read Full About Page →" })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsx("div", { className: "grid grid-cols-2 gap-3", children: [
+              { section: "approvals", title: "Banquet Registration", desc: "Verify & publish halls" },
+              { section: "caterers", title: "Manage Caterers", desc: "Approve caterers & posts" },
+              { section: "funda", title: "Manage Funds", desc: "Fees & ledger records" },
+              { section: "banners", title: "Manage Banners", desc: "Sync promo banners" }
+            ].map((card) => /* @__PURE__ */ jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => onOpenAdmin(card.section),
+                className: "text-left bg-white border border-[#E2D8C7] hover:border-[#C4A05D] rounded-xl p-4 space-y-1 transition-colors group",
+                children: [
+                  /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-1", children: [
+                    /* @__PURE__ */ jsx("h4", { className: "font-display text-sm font-semibold text-[#14243A] group-hover:text-[#8C6A2B]", children: card.title }),
+                    /* @__PURE__ */ jsx(ArrowRight, { className: "w-3.5 h-3.5 text-[#8C6A2B] shrink-0" })
+                  ] }),
+                  /* @__PURE__ */ jsx("p", { className: "text-[11px] text-[#14243A]/70", children: card.desc })
+                ]
+              },
+              card.section
+            )) })
+          ] })
+        ] })
+      ] }) }),
+      /* @__PURE__ */ jsx("section", { id: "faqs", className: "max-w-7xl mx-auto px-6 py-20 scroll-mt-16 border-b border-[#E2D8C7]", children: /* @__PURE__ */ jsxs("div", { className: "space-y-10", children: [
+        /* @__PURE__ */ jsxs("div", { className: "flex flex-col md:flex-row md:items-end justify-between gap-4", children: [
+          /* @__PURE__ */ jsxs("div", { className: "space-y-2 max-w-2xl", children: [
+            /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "Answers for Families, Venue Owners & Caterers" }),
+            /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A]", children: "Frequently Asked Questions" })
+          ] }),
+          /* @__PURE__ */ jsx("a", { href: "./faqs/", className: "text-sm font-semibold text-[#8C6A2B] hover:text-[#14243A] underline underline-offset-4 shrink-0", children: "View Dedicated FAQs Page →" })
+        ] }),
+        /* @__PURE__ */ jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-5", children: [
+          {
+            q: "What is Ronaq?",
+            a: "Ronaq is an online platform for discovering banquet halls, marriage halls, marquees and catering services in Pakistan."
           },
-          card.section
-        )) })
+          {
+            q: "How can I find a banquet for my wedding?",
+            a: "Explore banquet listings, search by location, check guest capacity, review facilities and submit a booking inquiry for your preferred venue."
+          },
+          {
+            q: "Can I check banquet availability before booking?",
+            a: "Ronaq provides availability information for listed venues. Customers should confirm their selected event date with the venue owner before finalizing a booking."
+          },
+          {
+            q: "Can I register my banquet on Ronaq?",
+            a: "Yes. Banquet owners can use the Register Banquet option to submit their business information, venue facilities, photographs and availability for administrative review."
+          },
+          {
+            q: "Does Ronaq provide catering services?",
+            a: "Ronaq allows customers to discover registered catering businesses, explore their cuisines, menus and food packages, and submit catering inquiries."
+          },
+          {
+            q: "Can catering businesses register on Ronaq?",
+            a: "Yes. Catering businesses can submit their business profiles, service areas, menus, packages and photographs through the Register as Caterer option."
+          },
+          {
+            q: "Which cities does Ronaq serve?",
+            a: "Ronaq's service coverage depends on registered businesses and available listings. Customers should check the platform for venues and caterers in their city."
+          }
+        ].map((item) => /* @__PURE__ */ jsxs("article", { className: "bg-white border border-[#E5DDD0] rounded-2xl p-6 space-y-2 shadow-2xs", children: [
+          /* @__PURE__ */ jsx("h3", { className: "font-display text-lg font-semibold text-[#14243A]", children: item.q }),
+          /* @__PURE__ */ jsx("p", { className: "text-sm text-[#14243A]/75 leading-relaxed", children: item.a })
+        ] }, item.q)) })
       ] }) }),
       /* @__PURE__ */ jsx("section", { id: "contact", className: "max-w-7xl mx-auto px-6 py-20 scroll-mt-16", children: /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-12 items-start", children: [
         /* @__PURE__ */ jsxs("div", { className: "lg:col-span-5 space-y-4", children: [
@@ -906,7 +996,7 @@ function LandingPage({
     ] }),
     /* @__PURE__ */ jsxs("footer", { className: "bg-[#0D192B] text-[#F8F5EF] border-t border-[#D5B477]/20", children: [
       /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-10", children: [
-        /* @__PURE__ */ jsxs("div", { className: "md:col-span-5 space-y-3", children: [
+        /* @__PURE__ */ jsxs("div", { className: "md:col-span-4 space-y-3", children: [
           /* @__PURE__ */ jsxs(
             "a",
             {
@@ -926,9 +1016,9 @@ function LandingPage({
               ]
             }
           ),
-          /* @__PURE__ */ jsx("p", { className: "text-sm text-[#F8F5EF]/70 leading-relaxed max-w-sm", children: "Discover and book shade halls, marriage halls, and marquees with live availability calendars, verified capacities, and dedicated owner and admin tools." })
+          /* @__PURE__ */ jsx("p", { className: "text-sm text-[#F8F5EF]/70 leading-relaxed max-w-sm", children: "Discover wedding banquets, marriage halls, marquees, lawns and professional catering services in Pakistan with live availability calendars and verified listings." })
         ] }),
-        /* @__PURE__ */ jsxs("div", { className: "md:col-span-3 space-y-3", children: [
+        /* @__PURE__ */ jsxs("div", { className: "md:col-span-2 space-y-3", children: [
           /* @__PURE__ */ jsx("h3", { className: "text-sm font-semibold text-[#D5B477]", children: "Navigation" }),
           /* @__PURE__ */ jsxs("ul", { className: "space-y-2 text-sm text-[#F8F5EF]/75", children: [
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#home", className: "hover:text-[#D5B477] transition-colors", children: "Home" }) }),
@@ -940,7 +1030,20 @@ function LandingPage({
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#contact", className: "hover:text-[#D5B477] transition-colors", children: "Contact" }) })
           ] })
         ] }),
-        /* @__PURE__ */ jsxs("div", { className: "md:col-span-4 space-y-3", children: [
+        /* @__PURE__ */ jsxs("div", { className: "md:col-span-3 space-y-3", children: [
+          /* @__PURE__ */ jsx("h3", { className: "text-sm font-semibold text-[#D5B477]", children: "Explore Pages" }),
+          /* @__PURE__ */ jsxs("ul", { className: "space-y-2 text-sm text-[#F8F5EF]/75", children: [
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./banquets/", className: "hover:text-[#D5B477] transition-colors", children: "Banquets" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./marriage-halls/", className: "hover:text-[#D5B477] transition-colors", children: "Marriage Halls" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./marquees/", className: "hover:text-[#D5B477] transition-colors", children: "Marquees" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./caterers/", className: "hover:text-[#D5B477] transition-colors", children: "Catering Services" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./about/", className: "hover:text-[#D5B477] transition-colors", children: "About Us" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./contact/", className: "hover:text-[#D5B477] transition-colors", children: "Contact Us" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./blog/", className: "hover:text-[#D5B477] transition-colors", children: "Blog" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./faqs/", className: "hover:text-[#D5B477] transition-colors", children: "FAQs" }) })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { className: "md:col-span-3 space-y-3", children: [
           /* @__PURE__ */ jsx("h3", { className: "text-sm font-semibold text-[#D5B477]", children: "Admin Panel" }),
           /* @__PURE__ */ jsxs("ul", { className: "space-y-2 text-sm text-[#F8F5EF]/75", children: [
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(
@@ -959,6 +1062,15 @@ function LandingPage({
                 onClick: () => onOpenAdmin("approvals"),
                 className: "hover:text-[#D5B477] transition-colors",
                 children: "Banquet Registration"
+              }
+            ) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => onOpenAdmin("caterers"),
+                className: "hover:text-[#D5B477] transition-colors",
+                children: "Manage Caterers"
               }
             ) }),
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(
