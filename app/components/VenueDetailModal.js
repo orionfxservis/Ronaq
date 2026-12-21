@@ -13,6 +13,7 @@ import {
   Navigation,
   Phone,
   Send,
+  Smartphone,
   Star,
   Users,
   X
@@ -609,6 +610,27 @@ function VenueDetailModal({
                       ] })
                     ] }),
                     /* @__PURE__ */ jsxs("div", { className: "@3xl:col-span-6", children: [
+                      !mobileSheet ? /* @__PURE__ */ jsxs("div", { className: "h-full rounded-2xl bg-[#14243A] text-[#F8F5EF] border border-[#D5B477]/45 p-6 flex flex-col justify-between space-y-5 shadow-sm", children: [
+                        /* @__PURE__ */ jsxs("div", { className: "space-y-3", children: [
+                          /* @__PURE__ */ jsx("div", { className: "w-11 h-11 rounded-xl bg-[#D5B477]/20 text-[#D5B477] flex items-center justify-center", children: /* @__PURE__ */ jsx(Smartphone, { className: "w-5 h-5" }) }),
+                          /* @__PURE__ */ jsx("h3", { className: "font-display text-2xl font-semibold text-[#F8F5EF]", children: "Book Exclusively on Mobile App" }),
+                          /* @__PURE__ */ jsx("p", { className: "text-sm text-[#F8F5EF]/80 leading-relaxed", children: "Banquet bookings and Banquet / Caterer registrations are processed exclusively through the Ronaq Mobile App for fast, verified booking confirmation." }),
+                          /* @__PURE__ */ jsxs("div", { className: "p-3.5 rounded-xl bg-white/10 border border-[#D5B477]/30 space-y-1 text-xs", children: [
+                            /* @__PURE__ */ jsxs("p", { className: "font-semibold text-[#D5B477]", children: [
+                              "Selected Date: ",
+                              formatShortDate(eventDate)
+                            ] }),
+                            /* @__PURE__ */ jsx("p", { className: "text-[#F8F5EF]/85", children: selectedSlotTaken ? "This shift is already booked or blocked — pick an open date on the calendar." : "Open for booking! Open Ronaq on your mobile phone and tap Booking to send your request." })
+                          ] })
+                        ] }),
+                        venue.banquetPhone && /* @__PURE__ */ jsxs("div", { className: "pt-4 border-t border-white/15 flex items-center justify-between gap-3 text-xs", children: [
+                          /* @__PURE__ */ jsx("span", { className: "text-[#F8F5EF]/70", children: "Venue Booking Desk" }),
+                          /* @__PURE__ */ jsxs("span", { className: "font-mono font-bold text-[#D5B477] inline-flex items-center gap-1.5", children: [
+                            /* @__PURE__ */ jsx(Phone, { className: "w-3.5 h-3.5" }),
+                            venue.banquetPhone
+                          ] })
+                        ] })
+                      ] }) : /* @__PURE__ */ jsxs(Fragment, { children: [
                       /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-slate-900 mb-1", children: "Send Booking Inquiry" }),
                       /* @__PURE__ */ jsxs("p", { className: "text-xs text-slate-500 mb-4", children: [
                         "Request availability confirmation and a tailored quote from ",
@@ -767,6 +789,7 @@ function VenueDetailModal({
                             ]
                           }
                         )
+                      ] })
                       ] })
                     ] })
                   ]
