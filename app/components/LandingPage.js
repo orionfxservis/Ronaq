@@ -105,6 +105,7 @@ function LandingPage({
   const [slideIndex, setSlideIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [activeCategory, setActiveCategory] = useState("all");
+  const [activeCity, setActiveCity] = useState("all");
   const [activeCateringCat, setActiveCateringCat] = useState("all");
   const [selectedCaterer, setSelectedCaterer] = useState(null);
   const [contactName, setContactName] = useState(user?.displayName || "");
@@ -137,10 +138,21 @@ function LandingPage({
     }
     return Math.max(s.size, 1);
   }, [venues]);
+  const discoveryCities = useMemo(() => {
+    const base = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Hyderabad"];
+    const set = new Set(base);
+    for (const v of venues) {
+      if (v.city && v.city.trim()) set.add(v.city.trim());
+    }
+    return Array.from(set);
+  }, [venues]);
   const filteredVenues = useMemo(() => {
-    if (activeCategory === "all") return venues;
-    return venues.filter((v) => v.category === activeCategory);
-  }, [venues, activeCategory]);
+    return venues.filter((v) => {
+      if (activeCategory !== "all" && v.category !== activeCategory) return false;
+      if (activeCity !== "all" && v.city.trim().toLowerCase() !== activeCity.toLowerCase()) return false;
+      return true;
+    });
+  }, [venues, activeCategory, activeCity]);
   const approvedCaterers = useMemo(() => {
     const source = caterers && caterers.length > 0 ? caterers : SHOWCASE_CATERERS;
     return source.filter((c) => c.approvalStatus === "approved");
@@ -151,9 +163,12 @@ function LandingPage({
     [catererPosts, approvedCatererIds]
   );
   const filteredCaterers = useMemo(() => {
-    if (activeCateringCat === "all") return approvedCaterers;
-    return approvedCaterers.filter((c) => c.cateringType === activeCateringCat);
-  }, [approvedCaterers, activeCateringCat]);
+    return approvedCaterers.filter((c) => {
+      if (activeCateringCat !== "all" && c.cateringType !== activeCateringCat) return false;
+      if (activeCity !== "all" && !`${c.serviceAreas} ${c.businessAddress}`.toLowerCase().includes(activeCity.toLowerCase())) return false;
+      return true;
+    });
+  }, [approvedCaterers, activeCateringCat, activeCity]);
   const liveActiveBanners = useMemo(
     () => banners.filter((b) => b.active).slice(0, 4),
     [banners]
@@ -310,14 +325,14 @@ function LandingPage({
               }
             ),
             /* @__PURE__ */ jsx("p", { className: "text-base leading-relaxed text-[#14243A]/75 max-w-[54ch]", children: "Ronaq (رونق) brings verified wedding banquets, architectural marquees, and corporate event spaces together with real-time daytime and night shift calendars, clear guest capacities, and direct owner inquiries." }),
-            /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-5 pt-2", children: [
+            /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-3 pt-2", children: [
               /* @__PURE__ */ jsxs(
                 "a",
                 {
                   href: "#venues",
-                  className: "h-12 px-7 rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0",
+                  className: "h-11 px-5 rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0",
                   children: [
-                    "Explore Venues",
+                    "Explore Banquets",
                     /* @__PURE__ */ jsx(ArrowRight, { className: "w-4 h-4 text-[#D5B477]" })
                   ]
                 }
@@ -326,8 +341,24 @@ function LandingPage({
                 "a",
                 {
                   href: "#caterers",
-                  className: "text-sm font-semibold text-[#14243A] hover:text-[#8C6A2B] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
-                  children: "Explore Caterers"
+                  className: "h-11 px-5 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors inline-flex items-center whitespace-nowrap shrink-0",
+                  children: "Find Caterers"
+                }
+              ),
+              /* @__PURE__ */ jsx(
+                "a",
+                {
+                  href: "#venues",
+                  className: "text-xs font-semibold text-[#14243A] hover:text-[#8C6A2B] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+                  children: "Check Availability"
+                }
+              ),
+              /* @__PURE__ */ jsx(
+                "a",
+                {
+                  href: "#how-it-works",
+                  className: "text-xs font-semibold text-[#8C6A2B] hover:text-[#14243A] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+                  children: "Register Your Business"
                 }
               )
             ] }),
@@ -432,12 +463,12 @@ function LandingPage({
       /* @__PURE__ */ jsxs("section", { id: "venues", className: "max-w-7xl mx-auto px-6 py-16 scroll-mt-16 space-y-8", children: [
         /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-end justify-between gap-4", children: [
           /* @__PURE__ */ jsxs("div", { className: "space-y-2 max-w-2xl", children: [
-            /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "Featured Collection" }),
-            /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: "Curated banquets ready for your next occasion" })
+            /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "Dedicated Banquet Discovery" }),
+            /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: "Explore wedding banquets, marriage halls & marquees by city" })
           ] }),
           /* @__PURE__ */ jsx("div", { className: "flex items-center gap-1 p-1 bg-[#EFE8DC] rounded-xl flex-wrap", children: [
-            { id: "all", label: "All" },
-            { id: "wedding_banquet", label: "Wedding" },
+            { id: "all", label: "All Types" },
+            { id: "wedding_banquet", label: "Wedding Banquet" },
             { id: "marriage_hall", label: "Marriage Hall" },
             { id: "marquee", label: "Marquee" },
             { id: "corporate_event_venue", label: "Corporate" }
@@ -452,15 +483,52 @@ function LandingPage({
             tab.id
           )) })
         ] }),
+        /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E5DDD0] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3", children: [
+          /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2 text-xs font-semibold text-[#14243A]", children: [
+            /* @__PURE__ */ jsx(MapPin, { className: "w-4 h-4 text-[#8C6A2B] shrink-0" }),
+            /* @__PURE__ */ jsx("span", { children: "Location-Based Discovery:" })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-1.5", children: [
+            /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setActiveCity("all"),
+                className: `h-8 px-3 rounded-lg text-xs font-semibold border transition-colors ${activeCity === "all" ? "bg-[#14243A] border-[#14243A] text-[#D5B477]" : "bg-[#FAF7F2] border-[#E2D8C7] text-[#14243A] hover:border-[#C4A05D]"}`,
+                children: `All Cities (${venues.length})`
+              }
+            ),
+            discoveryCities.map((city) => {
+              const cityCount = venues.filter((v) => v.city.trim().toLowerCase() === city.toLowerCase()).length;
+              return /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setActiveCity(city),
+                  className: `h-8 px-3 rounded-lg text-xs font-semibold border transition-colors ${activeCity.toLowerCase() === city.toLowerCase() ? "bg-[#14243A] border-[#14243A] text-[#D5B477]" : "bg-[#FAF7F2] border-[#E2D8C7] text-[#14243A] hover:border-[#C4A05D]"}`,
+                  children: cityCount > 0 ? `${city} (${cityCount})` : city
+                },
+                city
+              );
+            })
+          ] })
+        ] }),
         filteredVenues.length === 0 ? /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E5DDD0] rounded-2xl p-10 text-center space-y-3", children: [
-          /* @__PURE__ */ jsx("p", { className: "text-sm font-semibold text-[#14243A]", children: "No venues found in this category yet." }),
+          /* @__PURE__ */ jsxs("p", { className: "text-sm font-semibold text-[#14243A]", children: [
+            "No venues listed for ",
+            activeCity !== "all" ? activeCity : "this filter",
+            " yet."
+          ] }),
           /* @__PURE__ */ jsx(
             "button",
             {
               type: "button",
-              onClick: () => setActiveCategory("all"),
+              onClick: () => {
+                setActiveCategory("all");
+                setActiveCity("all");
+              },
               className: "text-sm font-semibold text-[#8C6A2B] underline underline-offset-4",
-              children: "Show all featured banquets"
+              children: "Show all banquets across Pakistan"
             }
           )
         ] }) : /* @__PURE__ */ jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6", children: filteredVenues.map((venue, idx) => /* @__PURE__ */ jsxs(
@@ -470,35 +538,38 @@ function LandingPage({
             onClick: () => onOpenVenue(venue),
             className: `group text-left bg-white border border-[#E5DDD0] rounded-2xl overflow-hidden hover:border-[#C4A05D] transition-colors flex flex-col ${idx === 0 && filteredVenues.length >= 4 ? "lg:col-span-2" : ""}`,
             children: [
-              /* @__PURE__ */ jsx(
+              /* @__PURE__ */ jsxs(
                 "div",
                 {
                   className: `relative w-full overflow-hidden bg-[#14243A] ${idx === 0 && filteredVenues.length >= 4 ? "aspect-[16/9] lg:aspect-[21/9]" : "aspect-[4/3]"}`,
-                  children: /* @__PURE__ */ jsx(
-                    VenueImage,
-                    {
-                      src: venue.gallery[0] || "./assets/images/hero_shade_pavilion_1797700079671.jpg",
-                      alt: venue.name,
-                      className: "w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    }
-                  )
+                  children: [
+                    /* @__PURE__ */ jsx(
+                      VenueImage,
+                      {
+                        src: venue.gallery[0] || "./assets/images/hero_shade_pavilion_1797700079671.jpg",
+                        alt: `${venue.name} in ${venue.area}, ${venue.city}`,
+                        className: "w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      }
+                    ),
+                    /* @__PURE__ */ jsx("span", { className: "absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#14243A]/95 text-[#D5B477] text-[11px] font-semibold border border-[#D5B477]/40", children: CATEGORY_LABEL[venue.category] })
+                  ]
                 }
               ),
               /* @__PURE__ */ jsxs("div", { className: "p-5 flex-1 flex flex-col justify-between gap-3", children: [
-                /* @__PURE__ */ jsxs("div", { className: "space-y-1.5", children: [
-                  /* @__PURE__ */ jsxs("p", { className: "text-xs text-[#8C6A2B] font-medium", children: [
-                    CATEGORY_LABEL[venue.category],
-                    " · ",
+                /* @__PURE__ */ jsxs("div", { className: "space-y-2", children: [
+                  /* @__PURE__ */ jsxs("p", { className: "text-xs text-[#8C6A2B] font-medium flex items-center gap-1", children: [
+                    /* @__PURE__ */ jsx(MapPin, { className: "w-3.5 h-3.5 shrink-0" }),
                     venue.area,
                     ", ",
                     venue.city
                   ] }),
                   /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-[#14243A] group-hover:text-[#8C6A2B] transition-colors", children: venue.name }),
-                  /* @__PURE__ */ jsx("p", { className: "text-sm text-[#14243A]/70 line-clamp-2", children: venue.description })
+                  /* @__PURE__ */ jsx("p", { className: "text-sm text-[#14243A]/70 line-clamp-2", children: venue.description }),
+                  (venue.amenities || []).length > 0 && /* @__PURE__ */ jsx("div", { className: "flex flex-wrap gap-1.5 pt-0.5", children: venue.amenities.slice(0, 4).map((fac) => /* @__PURE__ */ jsx("span", { className: "px-2 py-0.5 rounded-md bg-[#F8F5EF] border border-[#E7DFD1] text-[11px] font-medium text-[#14243A]", children: fac }, fac)) })
                 ] }),
-                /* @__PURE__ */ jsxs("div", { className: "pt-3 border-t border-[#F0EAE0] flex items-center justify-between text-xs text-[#14243A]/75", children: [
+                /* @__PURE__ */ jsxs("div", { className: "pt-3 border-t border-[#F0EAE0] flex flex-wrap items-center justify-between gap-2 text-xs text-[#14243A]/75", children: [
                   /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-3", children: [
-                    /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-1 tabular-nums", children: [
+                    /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-1 tabular-nums font-medium", children: [
                       /* @__PURE__ */ jsx(Users, { className: "w-3.5 h-3.5 text-[#8C6A2B]" }),
                       venue.minCapacity,
                       "–",
@@ -507,10 +578,13 @@ function LandingPage({
                     ] }),
                     /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-1 tabular-nums", children: [
                       /* @__PURE__ */ jsx(Star, { className: "w-3.5 h-3.5 text-[#C4A05D] fill-[#C4A05D]" }),
-                      venue.ratingAvg > 0 ? venue.ratingAvg.toFixed(1) : "New"
+                      venue.ratingAvg > 0 ? venue.ratingAvg.toFixed(1) : "Verified"
                     ] })
                   ] }),
-                  /* @__PURE__ */ jsx("span", { className: "font-semibold text-[#14243A] tabular-nums", children: venue.pricingEnabled && venue.startingPrice > 0 ? `From ${formatCurrency(venue.startingPrice)}` : "Custom Quote" })
+                  /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "font-bold text-[#14243A] tabular-nums", children: venue.pricingEnabled && venue.startingPrice > 0 ? `From ${formatCurrency(venue.startingPrice)}` : "Custom Quote" }),
+                    /* @__PURE__ */ jsx("span", { className: "text-[11px] font-bold text-[#8C6A2B] group-hover:underline", children: "Check Availability →" })
+                  ] })
                 ] })
               ] })
             ]
@@ -572,16 +646,30 @@ function LandingPage({
                     /* @__PURE__ */ jsx(MapPin, { className: "w-3.5 h-3.5 text-[#8C6A2B] shrink-0" }),
                     /* @__PURE__ */ jsx("span", { className: "truncate", children: caterer.serviceAreas })
                   ] }),
-                  /* @__PURE__ */ jsx("div", { className: "flex flex-wrap gap-1 pt-1", children: (caterer.cuisineTypes || []).slice(0, 3).map((cu) => /* @__PURE__ */ jsx("span", { className: "px-2 py-0.5 rounded-md bg-[#F8F5EF] border border-[#E7DFD1] text-[11px] font-medium text-[#14243A]", children: cu }, cu)) })
+                  /* @__PURE__ */ jsx("div", { className: "flex flex-wrap gap-1 pt-1", children: (caterer.cuisineTypes || []).slice(0, 4).map((cu) => /* @__PURE__ */ jsx("span", { className: "px-2 py-0.5 rounded-md bg-[#F8F5EF] border border-[#E7DFD1] text-[11px] font-medium text-[#14243A]", children: cu }, cu)) }),
+                  caterer.menuPackages?.[0] && /* @__PURE__ */ jsxs("div", { className: "mt-2 p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E7DFD1] space-y-0.5", children: [
+                    /* @__PURE__ */ jsxs("p", { className: "text-[11px] font-bold text-[#14243A] flex items-center justify-between gap-2", children: [
+                      /* @__PURE__ */ jsx("span", { className: "truncate", children: caterer.menuPackages[0].name }),
+                      /* @__PURE__ */ jsxs("span", { className: "text-[10px] text-[#8C6A2B] shrink-0", children: [
+                        caterer.menuPackages.length,
+                        " pkg",
+                        caterer.menuPackages.length > 1 ? "s" : ""
+                      ] })
+                    ] }),
+                    /* @__PURE__ */ jsx("p", { className: "text-[11px] text-[#14243A]/70 line-clamp-2", children: caterer.menuPackages[0].items })
+                  ] })
                 ] }),
-                /* @__PURE__ */ jsxs("div", { className: "pt-3 border-t border-[#F0EAE0] flex items-center justify-between text-xs", children: [
+                /* @__PURE__ */ jsxs("div", { className: "pt-3 border-t border-[#F0EAE0] flex flex-wrap items-center justify-between gap-2 text-xs", children: [
                   /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-1 text-[#14243A]/70 tabular-nums", children: [
                     /* @__PURE__ */ jsx(Users, { className: "w-3.5 h-3.5 text-[#8C6A2B]" }),
                     "Min ",
                     caterer.minGuests,
                     " guests"
                   ] }),
-                  /* @__PURE__ */ jsx("span", { className: "font-semibold text-[#14243A] tabular-nums", children: caterer.perPersonPrice ? `From ${formatCurrency(caterer.perPersonPrice)}/head` : "Custom Quote" })
+                  /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "font-bold text-[#14243A] tabular-nums", children: caterer.perPersonPrice ? `From ${formatCurrency(caterer.perPersonPrice)}/head` : "Custom Quote" }),
+                    /* @__PURE__ */ jsx("span", { className: "text-[11px] font-bold text-[#8C6A2B] group-hover:underline", children: "View Menu →" })
+                  ] })
                 ] })
               ] })
             ]
@@ -622,23 +710,62 @@ function LandingPage({
         ] })
       ] }),
       /* @__PURE__ */ jsx("section", { id: "how-it-works", className: "bg-[#14243A] text-[#F8F5EF] py-20 scroll-mt-16", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 space-y-12", children: [
-        /* @__PURE__ */ jsxs("div", { className: "max-w-2xl space-y-3", children: [
-          /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#D5B477]", children: "How It Works" }),
-          /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-balance", children: "Built for families, banquet owners, and platform admins" }),
-          /* @__PURE__ */ jsx("p", { className: "text-base text-[#F8F5EF]/75 leading-relaxed", children: "Mobile devices run the fast customer and owner experience, while this desktop website connects directly to the full-screen Ronaq Admin Panel." })
+        /* @__PURE__ */ jsxs("div", { className: "max-w-3xl space-y-3", children: [
+          /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#D5B477]", children: "How Ronaq Works · Trust & Verification" }),
+          /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-balance", children: "Transparent booking, business verification & platform policies" }),
+          /* @__PURE__ */ jsx("p", { className: "text-base text-[#F8F5EF]/75 leading-relaxed", children: "Every banquet hall, marquee, catering company, and promotional post on Ronaq (رونق) follows a clear verification process before going live." })
         ] }),
-        /* @__PURE__ */ jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-8", children: PROCESS_STEPS.map((step) => /* @__PURE__ */ jsxs(
+        /* @__PURE__ */ jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6", children: [
+          {
+            num: "01",
+            title: "How Ronaq Works",
+            desc: "Browse verified wedding banquets, marriage halls, marquees, lawns, and catering services by city. Compare facilities, guest capacities, menus, and open dates, then book through the Ronaq Mobile App."
+          },
+          {
+            num: "02",
+            title: "How Venue Registration Works",
+            desc: "Banquet and marquee owners use the Register Banquet option on mobile to submit hall name, location pin, capacities, amenities, shift schedules, pricing, and photos for admin review."
+          },
+          {
+            num: "03",
+            title: "How Caterer Registration Works",
+            desc: "Catering businesses use Register as Caterer on mobile to submit cuisines, minimum guest counts, food packages, staff & service options, food galleries, and downloadable PDF menus."
+          },
+          {
+            num: "04",
+            title: "How Booking Inquiries Are Handled",
+            desc: "Customers select their city, date, shift, and guest count on the mobile Booking tab and send an inquiry directly to the venue owner. Venue owners confirm dates and quotes directly."
+          },
+          {
+            num: "05",
+            title: "Business Verification Explanation",
+            desc: "All new banquet listings, catering profiles, and caterer menu posts start as Pending and are reviewed by the Ronaq Admin team before appearing publicly on the website and mobile app."
+          },
+          {
+            num: "06",
+            title: "Support, Privacy & Terms",
+            desc: "Need assistance with a venue, catering listing, or booking? Reach our team 7 days a week via Contact & Support, and review our Privacy Policy and Terms of Service anytime."
+          }
+        ].map((step) => /* @__PURE__ */ jsxs(
           "div",
           {
-            className: "pt-6 border-t border-[#D5B477]/30 space-y-2",
+            className: "p-6 rounded-2xl bg-white/5 border border-[#D5B477]/25 space-y-2.5",
             children: [
-              /* @__PURE__ */ jsx("p", { className: "font-mono text-sm font-semibold text-[#D5B477]", children: step.num }),
-              /* @__PURE__ */ jsx("h3", { className: "font-display text-2xl font-semibold text-[#F8F5EF]", children: step.title }),
-              /* @__PURE__ */ jsx("p", { className: "text-sm text-[#F8F5EF]/75 leading-relaxed max-w-[56ch]", children: step.desc })
+              /* @__PURE__ */ jsx("p", { className: "font-mono text-xs font-bold text-[#D5B477]", children: step.num }),
+              /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-[#F8F5EF]", children: step.title }),
+              /* @__PURE__ */ jsx("p", { className: "text-sm text-[#F8F5EF]/75 leading-relaxed", children: step.desc })
             ]
           },
           step.num
-        )) })
+        )) }),
+        /* @__PURE__ */ jsxs("div", { className: "pt-4 border-t border-[#D5B477]/20 flex flex-wrap items-center justify-between gap-4 text-xs", children: [
+          /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-4", children: [
+            /* @__PURE__ */ jsx("a", { href: "#contact", className: "text-[#D5B477] font-semibold hover:underline underline-offset-4", children: "Contact & Customer Support →" }),
+            /* @__PURE__ */ jsx("a", { href: "./privacy-policy/", className: "text-[#F8F5EF]/80 hover:text-[#D5B477] underline underline-offset-4", children: "Privacy Policy" }),
+            /* @__PURE__ */ jsx("a", { href: "./terms-of-service/", className: "text-[#F8F5EF]/80 hover:text-[#D5B477] underline underline-offset-4", children: "Terms of Service" })
+          ] }),
+          /* @__PURE__ */ jsx("span", { className: "text-[#F8F5EF]/60", children: "Booking & Registration processed exclusively via Ronaq Mobile App" })
+        ] })
       ] }) }),
       /* @__PURE__ */ jsxs("section", { id: "categories", className: "max-w-7xl mx-auto px-6 py-20 scroll-mt-16 space-y-10", children: [
         /* @__PURE__ */ jsxs("div", { className: "max-w-2xl space-y-2", children: [
@@ -1103,9 +1230,14 @@ function LandingPage({
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ jsx("div", { className: "border-t border-[#F8F5EF]/10", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#F8F5EF]/55", children: [
+      /* @__PURE__ */ jsx("div", { className: "border-t border-[#F8F5EF]/10", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#F8F5EF]/60", children: [
         /* @__PURE__ */ jsx("p", { children: "© 2026 Ronaq (رونق). All rights reserved." }),
-        /* @__PURE__ */ jsx("p", { children: "Mobile App for Guests & Owners · Laptop Console for Administrators" })
+        /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-4", children: [
+          /* @__PURE__ */ jsx("a", { href: "./privacy-policy/", className: "hover:text-[#D5B477] transition-colors", children: "Privacy Policy" }),
+          /* @__PURE__ */ jsx("a", { href: "./terms-of-service/", className: "hover:text-[#D5B477] transition-colors", children: "Terms of Service" }),
+          /* @__PURE__ */ jsx("a", { href: "./llms.txt", className: "hover:text-[#D5B477] transition-colors", children: "llms.txt" }),
+          /* @__PURE__ */ jsx("a", { href: "./sitemap.xml", className: "hover:text-[#D5B477] transition-colors", children: "Sitemap" })
+        ] })
       ] }) })
     ] }),
     selectedCaterer && /* @__PURE__ */ jsx(
