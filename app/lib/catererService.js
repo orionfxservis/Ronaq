@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase.js";
 import { SHOWCASE_CATERER_POSTS, SHOWCASE_CATERERS } from "../data/caterers.js";
+import { notifyLocalDataChanged } from "./liveSyncService.js";
 
 const LOCAL_CATERERS_KEY = "ronaq_caterers_store_v1";
 const LOCAL_POSTS_KEY = "ronaq_caterer_posts_store_v1";
@@ -29,6 +30,7 @@ function readLocalList(key) {
 function writeLocalList(key, items) {
   try {
     window.localStorage.setItem(key, JSON.stringify(items));
+    notifyLocalDataChanged();
   } catch {
     // Storage quota exceeded — ignore gracefully
   }
