@@ -186,8 +186,8 @@ function LandingPage({
     }
   };
   const currentSlide = HERO_SLIDES[slideIndex];
-  return /* @__PURE__ */ jsxs("div", { id: "home", className: "min-h-screen flex flex-col bg-[#F8F5EF] text-[#14243A]", children: [
-    /* @__PURE__ */ jsx("header", { className: "sticky top-0 z-40 bg-[#14243A]/95 backdrop-blur-md text-[#F8F5EF] border-b border-[#D5B477]/20", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8", children: [
+  return /* @__PURE__ */ jsxs("div", { id: "home", className: "min-h-screen flex flex-col bg-[#F8F5EF] text-[#14243A] pt-16", children: [
+    /* @__PURE__ */ jsx("header", { className: "fixed top-0 inset-x-0 z-50 bg-[#14243A]/95 backdrop-blur-md text-[#F8F5EF] border-b border-[#D5B477]/20 shadow-sm", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8", children: [
       /* @__PURE__ */ jsxs(
         "a",
         {
