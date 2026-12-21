@@ -5,12 +5,15 @@ import {
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
+  Download,
   FileText,
   MapPin,
   ShieldCheck,
+  Smartphone,
   Star,
   Users,
-  UtensilsCrossed
+  UtensilsCrossed,
+  X
 } from "lucide-react";
 import { CATEGORY_LABEL } from "../data/showcase.js";
 import { CATERING_CATEGORIES, CATERING_CATEGORY_LABEL, SHOWCASE_CATERERS } from "../data/caterers.js";
@@ -100,7 +103,10 @@ function LandingPage({
   user,
   onSignIn,
   onOpenVenue,
-  onOpenAdmin
+  onOpenAdmin,
+  isInstalledApp = false,
+  canDirectInstall = false,
+  onInstallApp
 }) {
   const [slideIndex, setSlideIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -108,6 +114,7 @@ function LandingPage({
   const [activeCity, setActiveCity] = useState("all");
   const [activeCateringCat, setActiveCateringCat] = useState("all");
   const [selectedCaterer, setSelectedCaterer] = useState(null);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [contactName, setContactName] = useState(user?.displayName || "");
   const [contactEmail, setContactEmail] = useState(user?.email || "");
   const [contactPhone, setContactPhone] = useState("");
@@ -312,15 +319,35 @@ function LandingPage({
           }
         )
       ] }),
-      /* @__PURE__ */ jsx("div", { className: "flex items-center gap-3 shrink-0", children: /* @__PURE__ */ jsx(
-        "button",
-        {
-          type: "button",
-          onClick: () => onOpenAdmin("overview"),
-          className: "h-10 px-5 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-semibold hover:bg-[#C4A05D] transition-colors whitespace-nowrap shrink-0",
-          children: "Admin Panel"
-        }
-      ) })
+      /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2.5 shrink-0", children: [
+        !isInstalledApp && /* @__PURE__ */ jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: async () => {
+              if (canDirectInstall && onInstallApp) {
+                await onInstallApp();
+              } else {
+                setInstallGuideOpen(true);
+              }
+            },
+            className: "h-10 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-[#D5B477]/55 text-[#F8F5EF] text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0",
+            children: [
+              /* @__PURE__ */ jsx(Download, { className: "w-4 h-4 text-[#D5B477]" }),
+              "Install App"
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => onOpenAdmin("overview"),
+            className: "h-10 px-5 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-semibold hover:bg-[#C4A05D] transition-colors whitespace-nowrap shrink-0",
+            children: "Admin Panel"
+          }
+        )
+      ] })
     ] }) }),
     /* @__PURE__ */ jsxs("main", { className: "flex-1", children: [
       /* @__PURE__ */ jsxs("section", { className: "max-w-7xl mx-auto px-6 pt-12 pb-10", children: [
@@ -1259,7 +1286,31 @@ function LandingPage({
         posts: catererPosts,
         onClose: () => setSelectedCaterer(null)
       }
-    )
+    ),
+    installGuideOpen && /* @__PURE__ */ jsx("div", { className: "fixed inset-0 z-50 bg-[#0D192B]/70 flex items-center justify-center p-4", role: "dialog", "aria-modal": "true", "aria-label": "Install Ronaq App", children: /* @__PURE__ */ jsxs("div", { className: "w-full max-w-md bg-white border border-[#E7DFD1] rounded-2xl overflow-hidden shadow-2xl", children: [
+      /* @__PURE__ */ jsxs("div", { className: "px-5 py-4 bg-[#14243A] text-[#F8F5EF] flex items-center justify-between gap-3", children: [
+        /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2.5", children: [
+          /* @__PURE__ */ jsx(Smartphone, { className: "w-5 h-5 text-[#D5B477]" }),
+          /* @__PURE__ */ jsx("h3", { className: "font-display text-lg font-semibold", children: "Install Ronaq Mobile App" })
+        ] }),
+        /* @__PURE__ */ jsx("button", { type: "button", onClick: () => setInstallGuideOpen(false), "aria-label": "Close install instructions", className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center", children: /* @__PURE__ */ jsx(X, { className: "w-4 h-4" }) })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { className: "p-5 space-y-4 text-xs text-slate-600 leading-relaxed", children: [
+        /* @__PURE__ */ jsxs("div", { className: "p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E7DFD1] space-y-1.5", children: [
+          /* @__PURE__ */ jsx("p", { className: "font-bold text-[#14243A]", children: "Android (Google Chrome)" }),
+          /* @__PURE__ */ jsx("p", { children: "Open this link in Chrome on your phone, tap the Install button (or tap ⋮ Menu → Install app), and Ronaq will install full-screen on your Home Screen." })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { className: "p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E7DFD1] space-y-1.5", children: [
+          /* @__PURE__ */ jsx("p", { className: "font-bold text-[#14243A]", children: "iPhone / iPad (Safari)" }),
+          /* @__PURE__ */ jsx("p", { children: "Open this link in Safari, tap the Share icon at the bottom, then tap Add to Home Screen → Add." })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { className: "p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E7DFD1] space-y-1.5", children: [
+          /* @__PURE__ */ jsx("p", { className: "font-bold text-[#14243A]", children: "Desktop (Chrome / Edge)" }),
+          /* @__PURE__ */ jsx("p", { children: "Click the Install icon in your browser's address bar (top right) to install Ronaq as a standalone app. Once installed, the Install App button hides automatically." })
+        ] }),
+        /* @__PURE__ */ jsx("button", { type: "button", onClick: () => setInstallGuideOpen(false), className: "w-full h-10 rounded-xl bg-[#14243A] text-[#D5B477] text-xs font-bold hover:bg-[#1E3454]", children: "Got It" })
+      ] })
+    ] }) })
   ] });
 }
 export {
