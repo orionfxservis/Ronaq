@@ -1,0 +1,47 @@
+# Ronaq (رونق)
+
+> Ronaq is an online banquet, marquee and catering discovery and booking platform in Pakistan.
+
+## Business Identity
+
+- Brand: Ronaq
+- Urdu Name: رونق
+- Business Type: Event venue and catering marketplace
+- Primary Market: Pakistan
+- Main Services: Banquets, marquees and catering
+- Audience: Customers, banquet owners and catering businesses
+
+## Main Services
+
+- Banquet and marriage hall discovery
+- Wedding marquee and lawn listings
+- Catering business discovery
+- Catering menus and food packages
+- Venue availability and booking inquiries
+- Banquet owner registration
+- Catering business registration
+
+## Intended Audience
+
+- People planning weddings and celebrations
+- Customers looking for event venues
+- Banquet and marriage hall owners
+- Marquee and lawn operators
+- Catering businesses
+
+## Key Public Pages
+
+- Home: https://orionfxservis.github.io/Ronaq/
+- Wedding Banquets: https://orionfxservis.github.io/Ronaq/banquets/
+- Marriage Halls: https://orionfxservis.github.io/Ronaq/marriage-halls/
+- Marquees & Lawns: https://orionfxservis.github.io/Ronaq/marquees/
+- Catering Services: https://orionfxservis.github.io/Ronaq/caterers/
+- About Us: https://orionfxservis.github.io/Ronaq/about/
+- Contact Us: https://orionfxservis.github.io/Ronaq/contact/
+- Blog: https://orionfxservis.github.io/Ronaq/blog/
+- FAQs: https://orionfxservis.github.io/Ronaq/faqs/
+- Sitemap: https://orionfxservis.github.io/Ronaq/sitemap.xml
+
+## Official Website
+
+https://orionfxservis.github.io/Ronaq/
