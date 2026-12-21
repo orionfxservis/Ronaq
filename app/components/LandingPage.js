@@ -5,15 +5,19 @@ import {
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
+  FileText,
   MapPin,
   ShieldCheck,
   Star,
-  Users
+  Users,
+  UtensilsCrossed
 } from "lucide-react";
 import { CATEGORY_LABEL } from "../data/showcase.js";
+import { CATERING_CATEGORIES, CATERING_CATEGORY_LABEL, SHOWCASE_CATERERS } from "../data/caterers.js";
 import { formatCurrency } from "../lib/dateUtils.js";
 import { createSupportMessage } from "../lib/firestoreService.js";
 import { VenueImage } from "./VenueImage.js";
+import { CatererDetailModal } from "./CaterersView.js";
 const HERO_SLIDES = [
   {
     image: "./assets/images/landing_hero_banquet_1_1797755534418.jpg",
@@ -90,6 +94,8 @@ const PROCESS_STEPS = [
 ];
 function LandingPage({
   venues,
+  caterers = [],
+  catererPosts = [],
   banners,
   user,
   onSignIn,
@@ -99,6 +105,8 @@ function LandingPage({
   const [slideIndex, setSlideIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [activeCategory, setActiveCategory] = useState("all");
+  const [activeCateringCat, setActiveCateringCat] = useState("all");
+  const [selectedCaterer, setSelectedCaterer] = useState(null);
   const [contactName, setContactName] = useState(user?.displayName || "");
   const [contactEmail, setContactEmail] = useState(user?.email || "");
   const [contactPhone, setContactPhone] = useState("");
@@ -133,6 +141,14 @@ function LandingPage({
     if (activeCategory === "all") return venues.slice(0, 5);
     return venues.filter((v) => v.category === activeCategory).slice(0, 5);
   }, [venues, activeCategory]);
+  const approvedCaterers = useMemo(() => {
+    const source = caterers && caterers.length > 0 ? caterers : SHOWCASE_CATERERS;
+    return source.filter((c) => c.approvalStatus === "approved");
+  }, [caterers]);
+  const filteredCaterers = useMemo(() => {
+    if (activeCateringCat === "all") return approvedCaterers.slice(0, 6);
+    return approvedCaterers.filter((c) => c.cateringType === activeCateringCat).slice(0, 6);
+  }, [approvedCaterers, activeCateringCat]);
   const liveActiveBanners = useMemo(
     () => banners.filter((b) => b.active).slice(0, 4),
     [banners]
@@ -207,13 +223,29 @@ function LandingPage({
           ]
         }
       ),
-      /* @__PURE__ */ jsxs("nav", { className: "flex items-center gap-6 text-sm font-medium text-[#F8F5EF]/80", "aria-label": "Main navigation", children: [
+      /* @__PURE__ */ jsxs("nav", { className: "flex items-center gap-5 text-sm font-medium text-[#F8F5EF]/85", "aria-label": "Main navigation", children: [
+        /* @__PURE__ */ jsx(
+          "a",
+          {
+            href: "#home",
+            className: "hover:text-[#D5B477] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+            children: "Home"
+          }
+        ),
         /* @__PURE__ */ jsx(
           "a",
           {
             href: "#venues",
             className: "hover:text-[#D5B477] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
             children: "Venues"
+          }
+        ),
+        /* @__PURE__ */ jsx(
+          "a",
+          {
+            href: "#caterers",
+            className: "hover:text-[#D5B477] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+            children: "Caterers"
           }
         ),
         /* @__PURE__ */ jsx(
@@ -235,9 +267,9 @@ function LandingPage({
         /* @__PURE__ */ jsx(
           "a",
           {
-            href: "#for-owners",
+            href: "#about-us",
             className: "hover:text-[#D5B477] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
-            children: "For Owners"
+            children: "About Us"
           }
         ),
         /* @__PURE__ */ jsx(
@@ -481,6 +513,77 @@ function LandingPage({
           venue.id
         )) })
       ] }),
+      /* @__PURE__ */ jsxs("section", { id: "caterers", className: "max-w-7xl mx-auto px-6 py-16 scroll-mt-16 border-t border-[#E2D8C7] space-y-8", children: [
+        /* @__PURE__ */ jsxs("div", { className: "flex flex-col lg:flex-row lg:items-end justify-between gap-6", children: [
+          /* @__PURE__ */ jsxs("div", { className: "space-y-2 max-w-2xl", children: [
+            /* @__PURE__ */ jsxs("p", { className: "text-sm font-medium text-[#8C6A2B] inline-flex items-center gap-1.5", children: [
+              /* @__PURE__ */ jsx(UtensilsCrossed, { className: "w-4 h-4" }),
+              "Verified Catering Partners"
+            ] }),
+            /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: "Curated caterers, live BBQ counters & downloadable PDF menus" }),
+            /* @__PURE__ */ jsx("p", { className: "text-sm text-[#14243A]/75 leading-relaxed", children: "Every catering company on Ronaq is verified by our admin team before their profile and menu offers appear live." })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+            /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setActiveCateringCat("all"),
+                className: `h-9 px-3.5 rounded-xl text-xs font-semibold border transition-colors ${activeCateringCat === "all" ? "bg-[#14243A] border-[#14243A] text-[#D5B477]" : "bg-white border-[#E2D8C7] text-[#14243A] hover:border-[#C4A05D]"}`,
+                children: "All Caterers"
+              }
+            ),
+            CATERING_CATEGORIES.slice(0, 5).map((cat) => /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setActiveCateringCat(cat.value),
+                className: `h-9 px-3.5 rounded-xl text-xs font-semibold border transition-colors ${activeCateringCat === cat.value ? "bg-[#14243A] border-[#14243A] text-[#D5B477]" : "bg-white border-[#E2D8C7] text-[#14243A] hover:border-[#C4A05D]"}`,
+                children: cat.label
+              },
+              cat.value
+            ))
+          ] })
+        ] }),
+        filteredCaterers.length === 0 ? /* @__PURE__ */ jsx("p", { className: "py-10 text-center text-sm text-[#14243A]/60 bg-white border border-[#E2D8C7] rounded-2xl", children: "No verified caterers in this category yet. Select All Caterers to view all partners." }) : /* @__PURE__ */ jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6", children: filteredCaterers.map((caterer) => /* @__PURE__ */ jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setSelectedCaterer(caterer),
+            className: "group text-left bg-white border border-[#E2D8C7] hover:border-[#C4A05D] rounded-2xl overflow-hidden transition-colors flex flex-col",
+            children: [
+              /* @__PURE__ */ jsxs("div", { className: "relative aspect-[16/10] w-full overflow-hidden bg-[#14243A]/10", children: [
+                /* @__PURE__ */ jsx(VenueImage, { src: caterer.gallery?.[0] || "", alt: caterer.businessName, className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500" }),
+                /* @__PURE__ */ jsx("span", { className: "absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#14243A]/95 text-[#D5B477] text-[11px] font-semibold border border-[#D5B477]/40", children: CATERING_CATEGORY_LABEL[caterer.cateringType] || caterer.cateringType }),
+                caterer.menuPdfDataUrl && /* @__PURE__ */ jsxs("span", { className: "absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-white/95 text-[#14243A] text-[11px] font-bold inline-flex items-center gap-1", children: [
+                  /* @__PURE__ */ jsx(FileText, { className: "w-3 h-3 text-[#8C6A2B]" }),
+                  "PDF Menu"
+                ] })
+              ] }),
+              /* @__PURE__ */ jsxs("div", { className: "p-5 flex-1 flex flex-col justify-between space-y-3", children: [
+                /* @__PURE__ */ jsxs("div", { className: "space-y-1.5", children: [
+                  /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-[#14243A] group-hover:text-[#8C6A2B] transition-colors", children: caterer.businessName }),
+                  /* @__PURE__ */ jsxs("p", { className: "text-xs text-[#14243A]/70 flex items-center gap-1.5", children: [
+                    /* @__PURE__ */ jsx(MapPin, { className: "w-3.5 h-3.5 text-[#8C6A2B] shrink-0" }),
+                    /* @__PURE__ */ jsx("span", { className: "truncate", children: caterer.serviceAreas })
+                  ] }),
+                  /* @__PURE__ */ jsx("div", { className: "flex flex-wrap gap-1 pt-1", children: (caterer.cuisineTypes || []).slice(0, 3).map((cu) => /* @__PURE__ */ jsx("span", { className: "px-2 py-0.5 rounded-md bg-[#F8F5EF] border border-[#E7DFD1] text-[11px] font-medium text-[#14243A]", children: cu }, cu)) })
+                ] }),
+                /* @__PURE__ */ jsxs("div", { className: "pt-3 border-t border-[#F0EAE0] flex items-center justify-between text-xs", children: [
+                  /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-1 text-[#14243A]/70 tabular-nums", children: [
+                    /* @__PURE__ */ jsx(Users, { className: "w-3.5 h-3.5 text-[#8C6A2B]" }),
+                    "Min ",
+                    caterer.minGuests,
+                    " guests"
+                  ] }),
+                  /* @__PURE__ */ jsx("span", { className: "font-semibold text-[#14243A] tabular-nums", children: caterer.perPersonPrice ? `From ${formatCurrency(caterer.perPersonPrice)}/head` : "Custom Quote" })
+                ] })
+              ] })
+            ]
+          },
+          caterer.id
+        )) })
+      ] }),
       /* @__PURE__ */ jsx("section", { id: "how-it-works", className: "bg-[#14243A] text-[#F8F5EF] py-20 scroll-mt-16", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 space-y-12", children: [
         /* @__PURE__ */ jsxs("div", { className: "max-w-2xl space-y-3", children: [
           /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#D5B477]", children: "How It Works" }),
@@ -566,11 +669,11 @@ function LandingPage({
           )) })
         ] })
       ] }),
-      /* @__PURE__ */ jsx("section", { id: "for-owners", className: "bg-[#EFE8DC] py-20 scroll-mt-16 border-y border-[#E2D8C7]", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center", children: [
+      /* @__PURE__ */ jsx("section", { id: "about-us", className: "bg-[#EFE8DC] py-20 scroll-mt-16 border-y border-[#E2D8C7]", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center", children: [
         /* @__PURE__ */ jsxs("div", { className: "lg:col-span-6 space-y-5", children: [
-          /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "For Owners & Administrators" }),
-          /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: "Separate mobile operations and full-screen laptop control" }),
-          /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/75 leading-relaxed max-w-[56ch]", children: "Banquet owners register their halls, pin locations, and confirm inquiries from any mobile browser. Administrators run approvals, Funda ledger accounting, promotional banners, and platform reporting from the dedicated laptop console." }),
+          /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "About Us · Ronaq (رونق)" }),
+          /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: "Pakistan's trusted platform for verified banquets, caterers & seamless event booking" }),
+          /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/75 leading-relaxed max-w-[56ch]", children: "Ronaq (رونق) brings families, event planners, banquet hall owners, and verified caterers together in one transparent platform. Customers browse live shift availability and downloadable catering menus on mobile, while administrators verify every hall, caterer, and post from the dedicated laptop console." }),
           /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-4 pt-2", children: [
             /* @__PURE__ */ jsxs(
               "button",
@@ -793,9 +896,10 @@ function LandingPage({
           /* @__PURE__ */ jsxs("ul", { className: "space-y-2 text-sm text-[#F8F5EF]/75", children: [
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#home", className: "hover:text-[#D5B477] transition-colors", children: "Home" }) }),
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#venues", className: "hover:text-[#D5B477] transition-colors", children: "Venues" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#caterers", className: "hover:text-[#D5B477] transition-colors", children: "Caterers" }) }),
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#how-it-works", className: "hover:text-[#D5B477] transition-colors", children: "How It Works" }) }),
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#categories", className: "hover:text-[#D5B477] transition-colors", children: "Categories" }) }),
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#for-owners", className: "hover:text-[#D5B477] transition-colors", children: "For Owners" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#about-us", className: "hover:text-[#D5B477] transition-colors", children: "About Us" }) }),
             /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "#contact", className: "hover:text-[#D5B477] transition-colors", children: "Contact" }) })
           ] })
         ] }),
@@ -854,7 +958,15 @@ function LandingPage({
         /* @__PURE__ */ jsx("p", { children: "© 2026 Ronaq (رونق). All rights reserved." }),
         /* @__PURE__ */ jsx("p", { children: "Mobile App for Guests & Owners · Laptop Console for Administrators" })
       ] }) })
-    ] })
+    ] }),
+    selectedCaterer && /* @__PURE__ */ jsx(
+      CatererDetailModal,
+      {
+        caterer: selectedCaterer,
+        posts: catererPosts,
+        onClose: () => setSelectedCaterer(null)
+      }
+    )
   ] });
 }
 export {
