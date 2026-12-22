@@ -115,20 +115,14 @@ function LandingPage({
   const [activeCateringCat, setActiveCateringCat] = useState("all");
   const [selectedCaterer, setSelectedCaterer] = useState(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
-  const [contactName, setContactName] = useState(user?.displayName || "");
-  const [contactEmail, setContactEmail] = useState(user?.email || "");
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [contactCategory, setContactCategory] = useState("booking_issue");
   const [contactMessage, setContactMessage] = useState("");
   const [contactBusy, setContactBusy] = useState(false);
   const [contactError, setContactError] = useState(null);
   const [contactSuccess, setContactSuccess] = useState(false);
-  useEffect(() => {
-    if (user) {
-      if (!contactName && user.displayName) setContactName(user.displayName);
-      if (!contactEmail && user.email) setContactEmail(user.email);
-    }
-  }, [user, contactName, contactEmail]);
   useEffect(() => {
     if (paused) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -213,13 +207,15 @@ function LandingPage({
       await createSupportMessage({
         userId: user.uid,
         userName: name,
-        userEmail: user.email || email,
+        userEmail: email,
         userPhone: contactPhone.trim(),
         category: contactCategory,
         subject: `Website Inquiry from ${name}`.slice(0, 120),
         message: msg
       });
       setContactSuccess(true);
+      setContactName("");
+      setContactEmail("");
       setContactMessage("");
       setContactPhone("");
     } catch (err) {
@@ -1143,7 +1139,7 @@ function LandingPage({
                 ] })
               ] }),
               /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center justify-between gap-4 pt-1", children: [
-                /* @__PURE__ */ jsx("p", { className: "text-xs text-[#14243A]/60", children: user ? `Signed in as ${user.email}` : "Sign in with Google to submit directly to the support queue." }),
+                /* @__PURE__ */ jsx("p", { className: "text-xs text-[#14243A]/60", children: user ? "Fill in your details above to submit directly to the support queue." : "Sign in with Google to submit directly to the support queue." }),
                 /* @__PURE__ */ jsx(
                   "button",
                   {
