@@ -193,6 +193,26 @@ const CATERER_GALLERY_PRESETS = [
   {
     label: "Corporate Sliders & Bruschetta",
     url: "./assets/images/caterer_corporate_sliders_platter.jpg"
+  },
+  {
+    label: "Private Birthday Banquet Setup",
+    url: "./assets/images/caterer_birthday_private_banquet.jpg"
+  },
+  {
+    label: "Jungle Theme Birthday Hall",
+    url: "./assets/images/caterer_birthday_jungle_hall.jpg"
+  },
+  {
+    label: "Princess Birthday Party Setup",
+    url: "./assets/images/caterer_birthday_princess_party.jpg"
+  },
+  {
+    label: "Themed Birthday Party Hall",
+    url: "./assets/images/caterer_birthday_themed_hall.jpg"
+  },
+  {
+    label: "Black & Gold Private Party Decor",
+    url: "./assets/images/caterer_birthday_gold_decor.jpg"
   }
 ];
 
@@ -503,6 +523,50 @@ const SHOWCASE_CATERERS = [
     createdAtMs: 1765295000000,
     updatedAtMs: 1765295000000,
     isShowcase: true
+  },
+  {
+    id: "showcase_caterer_birthday",
+    ownerId: "showcase_caterer_owner_8",
+    businessName: "Confetti & Table Birthday & Private Events",
+    ownerName: "Hina Shahid",
+    businessPhone: "+92 21 34538820",
+    ownerMobile: "+92 321 2904411",
+    managerName: "Omar Farooq",
+    managerMobile: "+92 333 6120988",
+    businessAddress: "Plot 8-C, Khalid Commercial, DHA Phase 7 Ext, Karachi",
+    serviceAreas: "Karachi, Lahore & Islamabad",
+    cateringType: "birthday_private",
+    cuisineTypes: ["Hi-Tea & Bakery", "Continental", "Desserts & Mithai", "BBQ & Live Grill"],
+    minGuests: 25,
+    perPersonPrice: 1850,
+    menuPackages: [
+      {
+        name: "Kids Themed Birthday Party Package",
+        pricePerPerson: 1850,
+        items: "Mini Burgers, Chicken Nuggets, Loaded Fries, Club Sandwiches, Cupcakes, Custom Theme Cake Table, Balloon Arch Decor & Fresh Juice Bar"
+      },
+      {
+        name: "Private Dinner & Milestone Celebration",
+        pricePerPerson: 2750,
+        items: "Full Chafing Buffet Dinner, Live Mocktail & Coffee Bar, Custom Balloon & Table Styling, Dessert Station & Uniformed Serving Staff"
+      }
+    ],
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    gallery: [
+      "./assets/images/caterer_birthday_private_banquet.jpg",
+      "./assets/images/caterer_birthday_jungle_hall.jpg",
+      "./assets/images/caterer_birthday_princess_party.jpg",
+      "./assets/images/caterer_birthday_themed_hall.jpg",
+      "./assets/images/caterer_birthday_gold_decor.jpg"
+    ],
+    staffAvailable: "yes",
+    serviceMode: "both",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765298000000,
+    updatedAtMs: 1765298000000,
+    isShowcase: true
   }
 ];
 
@@ -631,6 +695,24 @@ const SHOWCASE_CATERER_POSTS = [
     rejectionReason: "",
     createdAtMs: 1765520000000,
     updatedAtMs: 1765520000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_post_birthday_private",
+    catererId: "showcase_caterer_birthday",
+    catererName: "Confetti & Table Birthday & Private Events",
+    ownerId: "showcase_caterer_owner_8",
+    title: "Themed Birthdays & Private Celebrations — Catering + Custom Decor",
+    category: "birthday_private",
+    priceLabel: "PKR 1,850 / head",
+    description: "End-to-end catering and party setup for kids birthdays, milestone dinners, anniversaries, and home gatherings with balloon styling, live snacks, buffet counters, and dessert tables.",
+    imageUrl: "./assets/images/caterer_birthday_private_banquet.jpg",
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765540000000,
+    updatedAtMs: 1765540000000,
     isShowcase: true
   }
 ];
