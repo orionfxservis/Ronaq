@@ -1007,7 +1007,7 @@ function App() {
         kind: "support",
         section: "support",
         title: `Support: ${m.subject}`,
-        subtitle: `${m.userName} · ${m.category.replace("_", " ")}`,
+        subtitle: [m.userName, m.userPhone].filter(Boolean).join(" · ") || m.category.replace("_", " "),
         createdAtMs: m.createdAtMs
       }))
     ];
@@ -1114,8 +1114,8 @@ function App() {
       "div",
       {
         ref: mobileScrollRef,
-        className: "flex-1 pb-24 lg:pb-4 min-w-0",
-        children: panel === "customer" ? /* @__PURE__ */ jsxs("main", { className: "space-y-4 pb-6 min-w-0", children: [
+        className: "flex-1 pb-[72px] lg:pb-4 min-w-0",
+        children: panel === "customer" ? /* @__PURE__ */ jsxs("main", { className: "space-y-3 pb-1 min-w-0", children: [
           /* @__PURE__ */ jsxs("header", { className: "mx-2 mt-2 bg-gradient-to-b from-[#14243A] to-[#1B2F4B] text-white rounded-[22px] border-2 border-[#A67C37] px-3.5 pt-3 pb-3.5 space-y-2 shadow-[0_6px_18px_rgba(20,36,58,0.16)]", children: [
             /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
               /* @__PURE__ */ jsxs(
@@ -1440,7 +1440,7 @@ function App() {
             ] })
           ) : (
             /* Mobile Home Discovery Feeds — Compact Horizontal Scrollable Carousels */
-            /* @__PURE__ */ jsxs("div", { className: "space-y-5 min-w-0", children: [
+            /* @__PURE__ */ jsxs("div", { className: "space-y-4 min-w-0", children: [
               featuredVenues.length > 0 && /* @__PURE__ */ jsx(
                 HorizontalCarouselSection,
                 {
@@ -1565,7 +1565,7 @@ function App() {
               )
             ] })
           ),
-          /* @__PURE__ */ jsxs("footer", { className: "mx-3 mt-2 rounded-2xl bg-[#14243A] border border-[#A67C37]/80 px-4 py-3.5 text-white flex items-center justify-between gap-3 shadow-xs", children: [
+          /* @__PURE__ */ jsxs("footer", { className: "mx-3 mt-0 rounded-2xl bg-[#14243A] border border-[#A67C37]/80 px-4 py-3 text-white flex items-center justify-between gap-3 shadow-xs", children: [
             /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2.5 min-w-0", children: [
               /* @__PURE__ */ jsx(PavilionLogoMark, { size: "sm" }),
               /* @__PURE__ */ jsxs("div", { className: "min-w-0", children: [
@@ -2515,6 +2515,14 @@ function App() {
             setSelectedVenue(venue);
           },
           onOpenAdmin: openAdminConsole,
+          isAdmin,
+          totalAdminAlerts,
+          pendingRegistrationsCount: pendingRegistrations.length,
+          pendingBookingsCount: pendingBookingRequests.length,
+          openSupportCount: openSupportAlerts.length,
+          recentAdminAlerts,
+          loadingAlerts: loadingData,
+          onRefreshAlerts: refreshData,
           isInstalledApp,
           canDirectInstall: Boolean(installPrompt),
           onInstallApp: handleInstallAndroidApp
@@ -2595,7 +2603,10 @@ function App() {
       {
         user,
         onSignIn: handleSignIn,
-        onClose: () => setSupportModalOpen(false)
+        onClose: () => setSupportModalOpen(false),
+        onMessageSent: () => {
+          void refreshData();
+        }
       }
     )
   ] });
