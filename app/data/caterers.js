@@ -51,24 +51,148 @@ const SERVICE_MODE_LABEL = Object.fromEntries(
 
 const CATERER_GALLERY_PRESETS = [
   {
-    label: "Royal Banquet Dining",
-    url: "./assets/images/landing_hero_banquet_1_1797755534418.jpg"
+    label: "Wedding Banquet Feast",
+    url: "./assets/images/caterer_wedding_banquet_feast.jpg"
   },
   {
-    label: "Grand Wedding Setup",
-    url: "./assets/images/venue_crystal_grand_ballroom_1797700082702.jpg"
+    label: "Copper Handi Wedding Menu",
+    url: "./assets/images/caterer_wedding_copper_handi.jpg"
   },
   {
-    label: "Garden Marquee Buffet",
-    url: "./assets/images/venue_emerald_courtyard_1797700080907.jpg"
+    label: "Shade Gold Dome Buffet",
+    url: "./assets/images/caterer_shade_gold_buffet.jpg"
   },
   {
-    label: "Ivory Pavilion Tables",
-    url: "./assets/images/venue_ivory_canopy_1797700079614.jpg"
+    label: "Live BBQ Kabab Platter",
+    url: "./assets/images/caterer_shade_bbq_platter.jpg"
   },
   {
-    label: "Courtyard Evening Dining",
-    url: "./assets/images/venue_terrace_veranda_1797700084984.jpg"
+    label: "Marriage Hall Buffet Line",
+    url: "./assets/images/caterer_marriage_hall_buffet.jpg"
+  },
+  {
+    label: "Hi-Tea Grazing Spread",
+    url: "./assets/images/caterer_marriage_hall_grazing.jpg"
+  },
+  {
+    label: "Pakistani Royal Feast",
+    url: "./assets/images/caterer_pakistani_feast.jpg"
+  },
+  {
+    label: "Desi Karahi & Biryani Spread",
+    url: "./assets/images/caterer_pakistani_dastarkhwan.jpg"
+  },
+  {
+    label: "Traditional Nihari & Naan",
+    url: "./assets/images/caterer_pakistani_nihari.jpg"
+  },
+  {
+    label: "Live Gol Gappay Counter",
+    url: "./assets/images/caterer_pakistani_golgappay.jpg"
+  },
+  {
+    label: "Pakistani BBQ & Pulao Buffet",
+    url: "./assets/images/caterer_pakistani_buffet.jpg"
+  },
+  {
+    label: "Continental Grazing Platter",
+    url: "./assets/images/caterer_continental_platter.jpg"
+  },
+  {
+    label: "Roasted Beef Ribs Board",
+    url: "./assets/images/caterer_continental_ribs.jpg"
+  },
+  {
+    label: "Herb Chicken & Mushroom Sauce",
+    url: "./assets/images/caterer_continental_mushroom_chicken.jpg"
+  },
+  {
+    label: "Continental Breakfast Omelette",
+    url: "./assets/images/caterer_continental_omelette.jpg"
+  },
+  {
+    label: "Grilled Jumbo Prawns",
+    url: "./assets/images/caterer_continental_prawns.jpg"
+  },
+  {
+    label: "Live BBQ Grill Spread",
+    url: "./assets/images/caterer_bbq_grill_spread.jpg"
+  },
+  {
+    label: "Smoky Charcoal Ribs",
+    url: "./assets/images/caterer_bbq_charcoal_ribs.jpg"
+  },
+  {
+    label: "Mixed Tikka Skewers",
+    url: "./assets/images/caterer_bbq_mixed_skewers.jpg"
+  },
+  {
+    label: "Charcoal Grilled Chicken",
+    url: "./assets/images/caterer_bbq_grilled_chicken.jpg"
+  },
+  {
+    label: "Chicken Tikka Skewers Grill",
+    url: "./assets/images/caterer_bbq_tikka_skewers.jpg"
+  },
+  {
+    label: "Live Flame BBQ Station",
+    url: "./assets/images/caterer_bbq_live_flames.jpg"
+  },
+  {
+    label: "Chinese Feast Spread",
+    url: "./assets/images/caterer_chinese_feast_spread.jpg"
+  },
+  {
+    label: "Chinese Wonton Soup",
+    url: "./assets/images/caterer_chinese_wonton_soup.jpg"
+  },
+  {
+    label: "Chicken Manchurian & Fried Rice",
+    url: "./assets/images/caterer_chinese_manchurian_rice.jpg"
+  },
+  {
+    label: "Traditional Chinese Banquet Table",
+    url: "./assets/images/caterer_chinese_banquet_table.jpg"
+  },
+  {
+    label: "Sizzling Manchurian & Rice",
+    url: "./assets/images/caterer_chinese_sizzler_fried_rice.jpg"
+  },
+  {
+    label: "Chinese Wok Stir-Fry",
+    url: "./assets/images/caterer_chinese_stir_fry.jpg"
+  },
+  {
+    label: "Spicy Chili Wok Platter",
+    url: "./assets/images/caterer_chinese_chili_wok.jpg"
+  },
+  {
+    label: "Executive Canape Buffet",
+    url: "./assets/images/caterer_corporate_canape_buffet.jpg"
+  },
+  {
+    label: "Boardroom Catering Spread",
+    url: "./assets/images/caterer_corporate_boardroom_spread.jpg"
+  },
+  {
+    label: "Corporate Breakfast & Pastry Bar",
+    url: "./assets/images/caterer_corporate_breakfast_bar.jpg"
+  },
+  {
+    label: "Conference Chafing Buffet Line",
+    url: "./assets/images/caterer_corporate_chafing_line.jpg"
+  },
+  {
+    label: "Tiered Canape Reception Stand",
+    url: "./assets/images/caterer_corporate_tiered_canapes.jpg"
+  },
+  {
+    label: "Corporate Sandwich & Coffee Table",
+    url: "./assets/images/caterer_corporate_lunch_table.jpg"
+  },
+  {
+    label: "Corporate Sliders & Bruschetta",
+    url: "./assets/images/caterer_corporate_sliders_platter.jpg"
   }
 ];
 
@@ -103,8 +227,8 @@ const SHOWCASE_CATERERS = [
     menuPdfName: "",
     menuPdfDataUrl: "",
     gallery: [
-      "./assets/images/landing_hero_banquet_1_1797755534418.jpg",
-      "./assets/images/venue_crystal_grand_ballroom_1797700082702.jpg"
+      "./assets/images/caterer_wedding_banquet_feast.jpg",
+      "./assets/images/caterer_wedding_copper_handi.jpg"
     ],
     staffAvailable: "yes",
     serviceMode: "both",
@@ -144,8 +268,12 @@ const SHOWCASE_CATERERS = [
     menuPdfName: "",
     menuPdfDataUrl: "",
     gallery: [
-      "./assets/images/venue_emerald_courtyard_1797700080907.jpg",
-      "./assets/images/venue_terrace_veranda_1797700084984.jpg"
+      "./assets/images/caterer_bbq_grill_spread.jpg",
+      "./assets/images/caterer_bbq_charcoal_ribs.jpg",
+      "./assets/images/caterer_bbq_mixed_skewers.jpg",
+      "./assets/images/caterer_bbq_grilled_chicken.jpg",
+      "./assets/images/caterer_bbq_tikka_skewers.jpg",
+      "./assets/images/caterer_bbq_live_flames.jpg"
     ],
     staffAvailable: "yes",
     serviceMode: "on_site_setup",
@@ -185,8 +313,8 @@ const SHOWCASE_CATERERS = [
     menuPdfName: "",
     menuPdfDataUrl: "",
     gallery: [
-      "./assets/images/venue_ivory_canopy_1797700079614.jpg",
-      "./assets/images/hero_shade_pavilion_1797700079671.jpg"
+      "./assets/images/caterer_marriage_hall_buffet.jpg",
+      "./assets/images/caterer_marriage_hall_grazing.jpg"
     ],
     staffAvailable: "yes",
     serviceMode: "both",
@@ -194,6 +322,186 @@ const SHOWCASE_CATERERS = [
     rejectionReason: "",
     createdAtMs: 1765200000000,
     updatedAtMs: 1765200000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_caterer_pakistani",
+    ownerId: "showcase_caterer_owner_4",
+    businessName: "Dastarkhwan-e-Pakistan Traditional Caterers",
+    ownerName: "Mian Tariq Mahmood",
+    businessPhone: "+92 42 35874210",
+    ownerMobile: "+92 300 4128955",
+    managerName: "Salman Butt",
+    managerMobile: "+92 322 6640190",
+    businessAddress: "27-A, Liberty Commercial Market, Gulberg III, Lahore",
+    serviceAreas: "Lahore, Karachi, Islamabad & Rawalpindi",
+    cateringType: "pakistani_cuisine",
+    cuisineTypes: ["Pakistani", "Mughlai & Desi", "BBQ & Live Grill", "Live Chaat & Gol Gappay"],
+    minGuests: 100,
+    perPersonPrice: 2350,
+    menuPackages: [
+      {
+        name: "Traditional Desi Mehndi & Barat Feast",
+        pricePerPerson: 2350,
+        items: "Mutton Karahi, Chicken Qorma, Sindhi Biryani, Beef Nihari, Seekh Kabab, Palak Paneer, Roghni Naan, Live Gol Gappay & Kheer"
+      },
+      {
+        name: "Royal Pakistani Heritage Buffet",
+        pricePerPerson: 2790,
+        items: "Special Beef Nihari, Mutton Kunna, Afghani Pulao, Chicken Tikka, Chana Masala, Saag, Shahi Tukray & Kashmiri Chai"
+      }
+    ],
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    gallery: [
+      "./assets/images/caterer_pakistani_feast.jpg",
+      "./assets/images/caterer_pakistani_dastarkhwan.jpg",
+      "./assets/images/caterer_pakistani_nihari.jpg",
+      "./assets/images/caterer_pakistani_golgappay.jpg",
+      "./assets/images/caterer_pakistani_buffet.jpg"
+    ],
+    staffAvailable: "yes",
+    serviceMode: "both",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765250000000,
+    updatedAtMs: 1765250000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_caterer_continental",
+    ownerId: "showcase_caterer_owner_5",
+    businessName: "Maison Continental & Gourmet Catering",
+    ownerName: "Chef Danish Kamal",
+    businessPhone: "+92 21 35831140",
+    ownerMobile: "+92 321 2149080",
+    managerName: "Nadia Farooq",
+    managerMobile: "+92 300 8821430",
+    businessAddress: "Plot 12-C, Bukhari Commercial, DHA Phase 6, Karachi",
+    serviceAreas: "Karachi, Lahore & Islamabad",
+    cateringType: "continental_cuisine",
+    cuisineTypes: ["Continental", "Pan-Asian", "Hi-Tea & Bakery", "Corporate Buffet"],
+    minGuests: 50,
+    perPersonPrice: 3250,
+    menuPackages: [
+      {
+        name: "Signature Continental Gala Buffet",
+        pricePerPerson: 3250,
+        items: "Stuffed Mushroom Chicken with Herb Rice, Baked Lasagna & Alfredo Pasta, Crispy Strips, Grilled Jumbo Prawns, Roasted Vegetables & Garlic Bread"
+      },
+      {
+        name: "Artisan Grill & Roast Experience",
+        pricePerPerson: 3950,
+        items: "Slow-Roasted Short Ribs Board, Herb-Crusted Chicken, Gourmet Omelette & Brunch Station, Caesar Salad & Assorted Patisserie"
+      }
+    ],
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    gallery: [
+      "./assets/images/caterer_continental_platter.jpg",
+      "./assets/images/caterer_continental_ribs.jpg",
+      "./assets/images/caterer_continental_mushroom_chicken.jpg",
+      "./assets/images/caterer_continental_omelette.jpg",
+      "./assets/images/caterer_continental_prawns.jpg"
+    ],
+    staffAvailable: "yes",
+    serviceMode: "both",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765280000000,
+    updatedAtMs: 1765280000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_caterer_chinese",
+    ownerId: "showcase_caterer_owner_6",
+    businessName: "Jade Wok Chinese & Pan-Asian Caterers",
+    ownerName: "Zainab Chen",
+    businessPhone: "+92 21 35390440",
+    ownerMobile: "+92 300 5512890",
+    managerName: "Haris Siddiqui",
+    managerMobile: "+92 321 7740912",
+    businessAddress: "Shop 6, Tipu Sultan Road, Block 7/8, Karachi",
+    serviceAreas: "Karachi, Lahore & Islamabad",
+    cateringType: "chinese_cuisine",
+    cuisineTypes: ["Chinese", "Pan-Asian", "Corporate Buffet"],
+    minGuests: 50,
+    perPersonPrice: 2450,
+    menuPackages: [
+      {
+        name: "Signature Chinese Wok Buffet",
+        pricePerPerson: 2450,
+        items: "Chicken Wonton Soup, Chicken Manchurian, Kung Pao Chicken, Egg Fried Rice, Vegetable Chow Mein, Crispy Dumplings & Chili Garlic Prawns"
+      },
+      {
+        name: "Imperial Pan-Asian Banquet",
+        pricePerPerson: 2990,
+        items: "Steamed Whole Fish in Soy Ginger Sauce, Sizzling Beef Chili Dry, Garlic Prawn Stir-Fry, Special Fried Rice, Spring Rolls, Dumpling Platter & Hot Wonton Broth"
+      }
+    ],
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    gallery: [
+      "./assets/images/caterer_chinese_feast_spread.jpg",
+      "./assets/images/caterer_chinese_wonton_soup.jpg",
+      "./assets/images/caterer_chinese_manchurian_rice.jpg",
+      "./assets/images/caterer_chinese_banquet_table.jpg",
+      "./assets/images/caterer_chinese_sizzler_fried_rice.jpg",
+      "./assets/images/caterer_chinese_stir_fry.jpg",
+      "./assets/images/caterer_chinese_chili_wok.jpg"
+    ],
+    staffAvailable: "yes",
+    serviceMode: "both",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765290000000,
+    updatedAtMs: 1765290000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_caterer_corporate",
+    ownerId: "showcase_caterer_owner_7",
+    businessName: "Boardroom Table Corporate Catering",
+    ownerName: "Adeel Hassan",
+    businessPhone: "+92 51 2894510",
+    ownerMobile: "+92 300 9504120",
+    managerName: "Sadia Kamran",
+    managerMobile: "+92 333 5128890",
+    businessAddress: "Office 402, Executive Tower, Blue Area, Islamabad",
+    serviceAreas: "Islamabad, Rawalpindi, Lahore & Karachi",
+    cateringType: "corporate_catering",
+    cuisineTypes: ["Corporate Buffet", "Continental", "Hi-Tea & Bakery", "Pakistani"],
+    minGuests: 30,
+    perPersonPrice: 2250,
+    menuPackages: [
+      {
+        name: "Executive Conference & Seminar Buffet",
+        pricePerPerson: 2250,
+        items: "Gourmet Canapes, Club Sandwiches, Mini Chicken Sliders, Tortilla Wraps, Caesar Salad, Hot Chafing Entrees, Fresh Juices & Brewed Coffee"
+      },
+      {
+        name: "Full-Day Corporate Summit Package",
+        pricePerPerson: 3450,
+        items: "Morning Croissant & Fruit Parfait Bar, Mid-Day Boardroom Hot Lunch Buffet, Afternoon Tiered Canapes & Tea/Coffee Station with Uniformed Staff"
+      }
+    ],
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    gallery: [
+      "./assets/images/caterer_corporate_canape_buffet.jpg",
+      "./assets/images/caterer_corporate_boardroom_spread.jpg",
+      "./assets/images/caterer_corporate_breakfast_bar.jpg",
+      "./assets/images/caterer_corporate_chafing_line.jpg",
+      "./assets/images/caterer_corporate_tiered_canapes.jpg",
+      "./assets/images/caterer_corporate_lunch_table.jpg",
+      "./assets/images/caterer_corporate_sliders_platter.jpg"
+    ],
+    staffAvailable: "yes",
+    serviceMode: "both",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765295000000,
+    updatedAtMs: 1765295000000,
     isShowcase: true
   }
 ];
@@ -208,7 +516,7 @@ const SHOWCASE_CATERER_POSTS = [
     category: "wedding_catering",
     priceLabel: "PKR 2,650 / head",
     description: "Book any Barat or Walima catering for 300+ guests this season and get a complimentary live Kashmiri Chai & Gajar Halwa counter with uniformed waiters.",
-    imageUrl: "./assets/images/landing_hero_banquet_1_1797755534418.jpg",
+    imageUrl: "./assets/images/caterer_wedding_banquet_feast.jpg",
     menuPdfName: "",
     menuPdfDataUrl: "",
     approvalStatus: "approved",
@@ -226,7 +534,7 @@ const SHOWCASE_CATERER_POSTS = [
     category: "bbq_live_cooking",
     priceLabel: "PKR 2,150 / head",
     description: "Full live charcoal pit setup at your marquee or lawn with Bihari Boti, Malai Tikka, Seekh Kabab, live Puri Paratha, and Gol Gappay bar.",
-    imageUrl: "./assets/images/venue_emerald_courtyard_1797700080907.jpg",
+    imageUrl: "./assets/images/caterer_bbq_grill_spread.jpg",
     menuPdfName: "",
     menuPdfDataUrl: "",
     approvalStatus: "approved",
@@ -244,13 +552,85 @@ const SHOWCASE_CATERER_POSTS = [
     category: "hi_tea",
     priceLabel: "PKR 1,950 / head",
     description: "18-item artisan savory & dessert hi-tea with full ceramic chinaware, white linens, and professional serving staff for 40 to 500 guests.",
-    imageUrl: "./assets/images/venue_ivory_canopy_1797700079614.jpg",
+    imageUrl: "./assets/images/caterer_marriage_hall_grazing.jpg",
     menuPdfName: "",
     menuPdfDataUrl: "",
     approvalStatus: "approved",
     rejectionReason: "",
     createdAtMs: 1765400000000,
     updatedAtMs: 1765400000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_post_pakistani_cuisine",
+    catererId: "showcase_caterer_pakistani",
+    catererName: "Dastarkhwan-e-Pakistan Traditional Caterers",
+    ownerId: "showcase_caterer_owner_4",
+    title: "Signature Pakistani Dastarkhwan — Karahi, Nihari, Biryani & Live Gol Gappay",
+    category: "pakistani_cuisine",
+    priceLabel: "PKR 2,350 / head",
+    description: "Complete authentic Pakistani wedding & family dinner spread featuring Mutton Karahi, Beef Nihari, Chicken Biryani, Seekh Kabab, Roghni Naan, and a live Gol Gappay chaat counter.",
+    imageUrl: "./assets/images/caterer_pakistani_feast.jpg",
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765450000000,
+    updatedAtMs: 1765450000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_post_continental_cuisine",
+    catererId: "showcase_caterer_continental",
+    catererName: "Maison Continental & Gourmet Catering",
+    ownerId: "showcase_caterer_owner_5",
+    title: "Continental Gourmet Menu — Baked Pasta, Roast Ribs & Grilled Prawns",
+    category: "continental_cuisine",
+    priceLabel: "PKR 3,250 / head",
+    description: "Curated European & Continental buffet featuring stuffed mushroom chicken, baked pasta platters, slow-roasted ribs, grilled jumbo prawns, and artisan brunch stations.",
+    imageUrl: "./assets/images/caterer_continental_platter.jpg",
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765480000000,
+    updatedAtMs: 1765480000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_post_chinese_cuisine",
+    catererId: "showcase_caterer_chinese",
+    catererName: "Jade Wok Chinese & Pan-Asian Caterers",
+    ownerId: "showcase_caterer_owner_6",
+    title: "Authentic Chinese Banquet — Wonton Soup, Manchurian, Dumplings & Sizzlers",
+    category: "chinese_cuisine",
+    priceLabel: "PKR 2,450 / head",
+    description: "Live wok-prepared Chinese & Pan-Asian event spread featuring steaming wonton soup, sizzling chicken Manchurian, egg fried rice, crispy dumplings, and stir-fried prawns.",
+    imageUrl: "./assets/images/caterer_chinese_feast_spread.jpg",
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765500000000,
+    updatedAtMs: 1765500000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_post_corporate_catering",
+    catererId: "showcase_caterer_corporate",
+    catererName: "Boardroom Table Corporate Catering",
+    ownerId: "showcase_caterer_owner_7",
+    title: "Corporate Summit & Boardroom Lunch — Canapes, Wraps & Hot Buffet",
+    category: "corporate_catering",
+    priceLabel: "PKR 2,250 / head",
+    description: "Punctual, polished catering for AGMs, conferences, and office launches featuring executive canapes, croissant breakfast bars, gourmet sliders, wraps, hot chafing dishes, and coffee stations.",
+    imageUrl: "./assets/images/caterer_corporate_canape_buffet.jpg",
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765520000000,
+    updatedAtMs: 1765520000000,
     isShowcase: true
   }
 ];
