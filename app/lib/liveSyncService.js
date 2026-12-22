@@ -53,6 +53,8 @@ function subscribeLiveSync(onChange) {
   safeWatch(query(collection(db, "banners"), where("active", "==", true)));
   safeWatch(query(collection(db, "caterers"), where("approvalStatus", "==", "approved")));
   safeWatch(query(collection(db, "caterer_posts"), where("approvalStatus", "==", "approved")));
+  safeWatch(collection(db, "supportMessages"));
+  safeWatch(collection(db, "settings"));
 
   const onStorage = (ev) => {
     if (!ev.key || ev.key.startsWith("ronaq_")) {

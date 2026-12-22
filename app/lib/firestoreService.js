@@ -640,6 +640,31 @@ async function seedSampleVenuesToFirestore(ownerId, ownerDisplayName, isAdmin) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
+const LOCAL_SUPPORT_KEY = "ronaq_local_support_messages_v1";
+function readLocalSupportMessages() {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_SUPPORT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+function writeLocalSupportMessages(list) {
+  try {
+    window.localStorage.setItem(LOCAL_SUPPORT_KEY, JSON.stringify(list.slice(0, 100)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+function notifySupportUpdated() {
+  try {
+    window.dispatchEvent(new CustomEvent("ronaq-data-updated"));
+  } catch {
+    // Ignore
+  }
+}
 function docToSupportMessage(id, data) {
   return {
     id,
@@ -658,23 +683,39 @@ function docToSupportMessage(id, data) {
 }
 async function createSupportMessage(params) {
   const messageId = makeSafeId("sup");
-  const path = `supportMessages/${messageId}`;
+  const cleanName = String(params.userName ?? "").trim().slice(0, 100);
+  const cleanPhone = String(params.userPhone ?? "").trim().slice(0, 30);
+  const rawEmail = String(params.userEmail ?? "").trim().slice(0, 120);
+  const cleanEmail = rawEmail.length >= 5 ? rawEmail : "guest@ronaq.app";
+  const cleanSubject = String(params.subject ?? "").trim().slice(0, 120);
+  const cleanMessage = String(params.message ?? "").trim().slice(0, 1200);
+  const cleanUserId = String(params.userId ?? "").trim() || "guest";
+  if (cleanName.length < 2) throw new Error("Please enter your full name (at least 2 characters).");
+  if (cleanSubject.length < 3) throw new Error("Please select an error message or subject.");
+  if (cleanMessage.length < 10) throw new Error("Please describe your problem in at least 10 characters.");
+  const nowMs = Date.now();
+  const localRecord = {
+    id: messageId,
+    userId: cleanUserId,
+    userName: cleanName,
+    userEmail: cleanEmail,
+    userPhone: cleanPhone,
+    category: params.category || "other",
+    subject: cleanSubject,
+    message: cleanMessage,
+    status: "open",
+    adminReply: "",
+    createdAtMs: nowMs,
+    updatedAtMs: nowMs
+  };
+  let savedToCloud = false;
   try {
-    const cleanName = params.userName.trim().slice(0, 100);
-    const cleanEmail = params.userEmail.trim().slice(0, 120);
-    const cleanPhone = params.userPhone.trim().slice(0, 30);
-    const cleanSubject = params.subject.trim().slice(0, 120);
-    const cleanMessage = params.message.trim().slice(0, 1200);
-    if (cleanName.length < 2) throw new Error("Please enter your full name (at least 2 characters).");
-    if (cleanEmail.length < 5) throw new Error("A valid account email is required.");
-    if (cleanSubject.length < 3) throw new Error("Please enter a short subject (at least 3 characters).");
-    if (cleanMessage.length < 10) throw new Error("Please describe your problem in at least 10 characters.");
     await setDoc(doc(db, "supportMessages", messageId), {
-      userId: params.userId,
+      userId: cleanUserId,
       userName: cleanName,
       userEmail: cleanEmail,
       userPhone: cleanPhone,
-      category: params.category,
+      category: params.category || "other",
       subject: cleanSubject,
       message: cleanMessage,
       status: "open",
@@ -682,13 +723,20 @@ async function createSupportMessage(params) {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
-    return messageId;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
+    savedToCloud = true;
+  } catch {
+    savedToCloud = false;
   }
+  if (!savedToCloud) {
+    const existingLocal = readLocalSupportMessages();
+    writeLocalSupportMessages([localRecord, ...existingLocal.filter((m) => m.id !== messageId)]);
+  }
+  notifySupportUpdated();
+  return messageId;
 }
 async function fetchMySupportMessages(userId) {
   const path = "supportMessages";
+  const localMine = readLocalSupportMessages().filter((m) => m.userId === userId);
   try {
     const q = query(
       collection(db, "supportMessages"),
@@ -696,37 +744,79 @@ async function fetchMySupportMessages(userId) {
       limit(50)
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => docToSupportMessage(d.id, d.data())).sort((a, b) => b.createdAtMs - a.createdAtMs);
+    const remote = snap.docs.map((d) => docToSupportMessage(d.id, d.data()));
+    const map = new Map();
+    for (const item of [...localMine, ...remote]) map.set(item.id, item);
+    return Array.from(map.values()).sort((a, b) => b.createdAtMs - a.createdAtMs);
   } catch (error) {
+    if (localMine.length > 0) {
+      return localMine.sort((a, b) => b.createdAtMs - a.createdAtMs);
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 async function fetchAllSupportMessages() {
-  const path = "supportMessages";
+  const localAll = readLocalSupportMessages();
   try {
     const q = query(collection(db, "supportMessages"), limit(200));
     const snap = await getDocs(q);
-    return snap.docs.map((d) => docToSupportMessage(d.id, d.data())).sort((a, b) => b.createdAtMs - a.createdAtMs);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    const remote = snap.docs.map((d) => docToSupportMessage(d.id, d.data()));
+    const map = new Map();
+    for (const item of [...localAll, ...remote]) map.set(item.id, item);
+    return Array.from(map.values()).sort((a, b) => b.createdAtMs - a.createdAtMs);
+  } catch {
+    return localAll.sort((a, b) => b.createdAtMs - a.createdAtMs);
   }
 }
 async function updateSupportMessageAdmin(messageId, status, adminReply) {
   const path = `supportMessages/${messageId}`;
+  const cleanReply = adminReply.trim().slice(0, 1e3);
+  const localList = readLocalSupportMessages();
+  const hasLocal = localList.some((m) => m.id === messageId);
+  if (hasLocal) {
+    writeLocalSupportMessages(
+      localList.map((m) => m.id === messageId ? { ...m, status, adminReply: cleanReply, updatedAtMs: Date.now() } : m)
+    );
+    notifySupportUpdated();
+    try {
+      await updateDoc(doc(db, "supportMessages", messageId), {
+        status,
+        adminReply: cleanReply,
+        updatedAt: serverTimestamp()
+      });
+    } catch {
+      // Local-only record already updated
+    }
+    return;
+  }
   try {
     await updateDoc(doc(db, "supportMessages", messageId), {
       status,
-      adminReply: adminReply.trim().slice(0, 1e3),
+      adminReply: cleanReply,
       updatedAt: serverTimestamp()
     });
+    notifySupportUpdated();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 async function deleteSupportMessage(messageId) {
   const path = `supportMessages/${messageId}`;
+  const localList = readLocalSupportMessages();
+  const hasLocal = localList.some((m) => m.id === messageId);
+  if (hasLocal) {
+    writeLocalSupportMessages(localList.filter((m) => m.id !== messageId));
+    notifySupportUpdated();
+    try {
+      await deleteDoc(doc(db, "supportMessages", messageId));
+    } catch {
+      // Local-only record already removed
+    }
+    return;
+  }
   try {
     await deleteDoc(doc(db, "supportMessages", messageId));
+    notifySupportUpdated();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
