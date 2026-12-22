@@ -213,6 +213,30 @@ const CATERER_GALLERY_PRESETS = [
   {
     label: "Black & Gold Private Party Decor",
     url: "./assets/images/caterer_birthday_gold_decor.jpg"
+  },
+  {
+    label: "Royal Mithai & Kheer Counter",
+    url: "./assets/images/caterer_dessert_mithai_counter.jpg"
+  },
+  {
+    label: "Tiered Cupcakes & Berry Pastries",
+    url: "./assets/images/caterer_dessert_tiered_pastries.jpg"
+  },
+  {
+    label: "Macaron & Fruit Tart Table",
+    url: "./assets/images/caterer_dessert_macaron_table.jpg"
+  },
+  {
+    label: "Wedding Cakes & Cupcake Spread",
+    url: "./assets/images/caterer_dessert_wedding_cakes.jpg"
+  },
+  {
+    label: "Patisserie Glass Showcase",
+    url: "./assets/images/caterer_dessert_showcase_display.jpg"
+  },
+  {
+    label: "Event Dessert Buffet Line",
+    url: "./assets/images/caterer_dessert_sweet_buffet.jpg"
   }
 ];
 
@@ -567,6 +591,51 @@ const SHOWCASE_CATERERS = [
     createdAtMs: 1765298000000,
     updatedAtMs: 1765298000000,
     isShowcase: true
+  },
+  {
+    id: "showcase_caterer_desserts",
+    ownerId: "showcase_caterer_owner_9",
+    businessName: "Mithai & Patisserie Dessert Counters",
+    ownerName: "Mariam Raza",
+    businessPhone: "+92 42 35761180",
+    ownerMobile: "+92 300 4882190",
+    managerName: "Kamran Ali",
+    managerMobile: "+92 321 9034410",
+    businessAddress: "Shop 14, Main Boulevard, Gulberg II, Lahore",
+    serviceAreas: "Lahore, Karachi & Islamabad",
+    cateringType: "dessert_sweet_counters",
+    cuisineTypes: ["Desserts & Mithai", "Hi-Tea & Bakery", "Pakistani"],
+    minGuests: 50,
+    perPersonPrice: 950,
+    menuPackages: [
+      {
+        name: "Royal Desi Mithai & Live Halwa Counter",
+        pricePerPerson: 950,
+        items: "Warm Gulab Jamun, Live Jalebi, Matka Kheer, Pistachio Barfi, Gajar Halwa, Shahi Tukray, Rabri & Kashmiri Chai"
+      },
+      {
+        name: "Luxury Patisserie & Wedding Cake Bar",
+        pricePerPerson: 1650,
+        items: "Tiered Wedding Cake Display, Chocolate Drip Cake, Assorted Macarons, Berry Tarts, Gourmet Cupcakes, Truffles & Mousse Cups"
+      }
+    ],
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    gallery: [
+      "./assets/images/caterer_dessert_mithai_counter.jpg",
+      "./assets/images/caterer_dessert_tiered_pastries.jpg",
+      "./assets/images/caterer_dessert_macaron_table.jpg",
+      "./assets/images/caterer_dessert_wedding_cakes.jpg",
+      "./assets/images/caterer_dessert_showcase_display.jpg",
+      "./assets/images/caterer_dessert_sweet_buffet.jpg"
+    ],
+    staffAvailable: "yes",
+    serviceMode: "on_site_setup",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765299000000,
+    updatedAtMs: 1765299000000,
+    isShowcase: true
   }
 ];
 
@@ -713,6 +782,24 @@ const SHOWCASE_CATERER_POSTS = [
     rejectionReason: "",
     createdAtMs: 1765540000000,
     updatedAtMs: 1765540000000,
+    isShowcase: true
+  },
+  {
+    id: "showcase_post_dessert_counters",
+    catererId: "showcase_caterer_desserts",
+    catererName: "Mithai & Patisserie Dessert Counters",
+    ownerId: "showcase_caterer_owner_9",
+    title: "Wedding Mithai, Live Jalebi & Artisan Patisserie Dessert Bars",
+    category: "dessert_sweet_counters",
+    priceLabel: "PKR 950 / head",
+    description: "Curated gold-tiered sweet displays blending classic Pakistani mithai (gulab jamun, jalebi, kheer, barfi) with French macarons, berry tarts, drip cakes, and cupcakes.",
+    imageUrl: "./assets/images/caterer_dessert_mithai_counter.jpg",
+    menuPdfName: "",
+    menuPdfDataUrl: "",
+    approvalStatus: "approved",
+    rejectionReason: "",
+    createdAtMs: 1765560000000,
+    updatedAtMs: 1765560000000,
     isShowcase: true
   }
 ];
