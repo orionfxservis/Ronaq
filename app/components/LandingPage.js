@@ -1,13 +1,18 @@
 import { jsx, jsxs } from "react/jsx-runtime";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  Bell,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
+  Clock,
   Download,
   FileText,
+  Headphones,
+  Inbox,
   MapPin,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
   Star,
@@ -104,6 +109,14 @@ function LandingPage({
   onSignIn,
   onOpenVenue,
   onOpenAdmin,
+  isAdmin = false,
+  totalAdminAlerts = 0,
+  pendingRegistrationsCount = 0,
+  pendingBookingsCount = 0,
+  openSupportCount = 0,
+  recentAdminAlerts = [],
+  loadingAlerts = false,
+  onRefreshAlerts,
   isInstalledApp = false,
   canDirectInstall = false,
   onInstallApp
@@ -115,6 +128,25 @@ function LandingPage({
   const [activeCateringCat, setActiveCateringCat] = useState("all");
   const [selectedCaterer, setSelectedCaterer] = useState(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onMouseDown = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setNotifOpen(false);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [notifOpen]);
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -316,6 +348,130 @@ function LandingPage({
         )
       ] }),
       /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2.5 shrink-0", children: [
+        isAdmin && /* @__PURE__ */ jsxs("div", { ref: notifRef, className: "relative", children: [
+          /* @__PURE__ */ jsxs(
+            "button",
+            {
+              type: "button",
+              "aria-label": totalAdminAlerts > 0 ? `Notifications (${totalAdminAlerts} pending)` : "Notifications",
+              "aria-expanded": notifOpen,
+              onClick: () => {
+                const next = !notifOpen;
+                setNotifOpen(next);
+                if (next && onRefreshAlerts) void onRefreshAlerts();
+              },
+              className: "relative h-10 w-10 rounded-xl border border-[#D5B477]/45 bg-white/10 text-[#F8F5EF] hover:bg-white/20 hover:text-[#D5B477] flex items-center justify-center transition-colors shrink-0",
+              children: [
+                /* @__PURE__ */ jsx(Bell, { className: "w-4 h-4" }),
+                totalAdminAlerts > 0 && /* @__PURE__ */ jsx("span", { className: "absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center leading-none shadow-sm border border-[#14243A]", children: totalAdminAlerts > 99 ? "99+" : totalAdminAlerts })
+              ]
+            }
+          ),
+          notifOpen && /* @__PURE__ */ jsxs("div", { className: "absolute right-0 mt-2.5 w-[360px] max-w-[92vw] rounded-2xl bg-white border border-[#E7DFD1] shadow-2xl overflow-hidden z-50 text-slate-900", children: [
+            /* @__PURE__ */ jsxs("div", { className: "px-4 py-3 border-b border-[#F0EAE0] bg-[#FAF7F2] flex items-center justify-between gap-2", children: [
+              /* @__PURE__ */ jsxs("div", { children: [
+                /* @__PURE__ */ jsx("p", { className: "text-sm font-semibold text-[#14243A]", children: "Notifications" }),
+                /* @__PURE__ */ jsx("p", { className: "text-[11px] text-slate-500", children: totalAdminAlerts > 0 ? `${totalAdminAlerts} item${totalAdminAlerts === 1 ? "" : "s"} waiting for review` : "All queues are caught up" })
+              ] }),
+              onRefreshAlerts && /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => void onRefreshAlerts(),
+                  disabled: loadingAlerts,
+                  title: "Refresh notifications",
+                  className: "h-8 w-8 rounded-lg border border-[#DFD6C5] bg-white text-[#14243A] hover:bg-[#F8F5EF] flex items-center justify-center disabled:opacity-50",
+                  children: /* @__PURE__ */ jsx(
+                    RefreshCw,
+                    {
+                      className: `w-3.5 h-3.5 ${loadingAlerts ? "animate-spin" : ""}`
+                    }
+                  )
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-3 divide-x divide-[#F0EAE0] border-b border-[#F0EAE0] text-center", children: [
+              /* @__PURE__ */ jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setNotifOpen(false);
+                    onOpenAdmin("approvals");
+                  },
+                  className: "py-2.5 px-2 hover:bg-[#FAF7F2] transition-colors",
+                  children: [
+                    /* @__PURE__ */ jsx("p", { className: "text-base font-bold font-mono tabular-nums text-[#8C6A2B] leading-tight", children: pendingRegistrationsCount }),
+                    /* @__PURE__ */ jsx("p", { className: "text-[10px] font-medium text-slate-600 mt-0.5 leading-tight", children: "Registration" })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setNotifOpen(false);
+                    onOpenAdmin("bookings");
+                  },
+                  className: "py-2.5 px-2 hover:bg-[#FAF7F2] transition-colors",
+                  children: [
+                    /* @__PURE__ */ jsx("p", { className: "text-base font-bold font-mono tabular-nums text-[#14243A] leading-tight", children: pendingBookingsCount }),
+                    /* @__PURE__ */ jsx("p", { className: "text-[10px] font-medium text-slate-600 mt-0.5 leading-tight", children: "Bookings" })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setNotifOpen(false);
+                    onOpenAdmin("support");
+                  },
+                  className: "py-2.5 px-2 hover:bg-[#FAF7F2] transition-colors",
+                  children: [
+                    /* @__PURE__ */ jsx("p", { className: "text-base font-bold font-mono tabular-nums text-rose-600 leading-tight", children: openSupportCount }),
+                    /* @__PURE__ */ jsx("p", { className: "text-[10px] font-medium text-slate-600 mt-0.5 leading-tight", children: "Support" })
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsx("div", { className: "max-h-80 overflow-y-auto divide-y divide-slate-100", children: recentAdminAlerts.length === 0 ? /* @__PURE__ */ jsxs("div", { className: "px-4 py-8 text-center space-y-1", children: [
+              /* @__PURE__ */ jsx(Bell, { className: "w-6 h-6 text-slate-300 mx-auto" }),
+              /* @__PURE__ */ jsx("p", { className: "text-xs font-medium text-slate-700", children: "No new notifications" }),
+              /* @__PURE__ */ jsx("p", { className: "text-[11px] text-slate-500", children: "New Registrations, Booking Requests, and Support Messages will appear here." })
+            ] }) : recentAdminAlerts.map((alert) => {
+              const IconComp = alert.kind === "registration" ? Clock : alert.kind === "booking" ? Inbox : Headphones;
+              const badgeClasses = alert.kind === "registration" ? "bg-amber-50 text-amber-800 border-amber-200" : alert.kind === "booking" ? "bg-[#F0F4FA] text-[#14243A] border-[#D7E0EE]" : "bg-rose-50 text-rose-700 border-rose-200";
+              return /* @__PURE__ */ jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setNotifOpen(false);
+                    onOpenAdmin(alert.section);
+                  },
+                  className: "w-full px-4 py-3 text-left hover:bg-[#FAF7F2] transition-colors flex items-start gap-3",
+                  children: [
+                    /* @__PURE__ */ jsx(
+                      "span",
+                      {
+                        className: `w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${badgeClasses}`,
+                        children: /* @__PURE__ */ jsx(IconComp, { className: "w-3.5 h-3.5" })
+                      }
+                    ),
+                    /* @__PURE__ */ jsxs("div", { className: "min-w-0 flex-1", children: [
+                      /* @__PURE__ */ jsx("p", { className: "text-xs font-semibold text-slate-900 truncate", children: alert.title }),
+                      /* @__PURE__ */ jsx("p", { className: "text-[11px] text-slate-500 truncate mt-0.5", children: alert.subtitle })
+                    ] })
+                  ]
+                },
+                alert.id
+              );
+            }) })
+          ] })
+        ] }),
         !isInstalledApp && /* @__PURE__ */ jsxs(
           "button",
           {

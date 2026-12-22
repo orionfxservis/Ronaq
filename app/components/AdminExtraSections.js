@@ -12,6 +12,7 @@ import {
   Headphones,
   Inbox,
   MapPin,
+  MessageCircle,
   RefreshCw,
   RotateCcw,
   Save,
@@ -31,6 +32,13 @@ import {
 } from "../lib/firestoreService.js";
 import { VenueImage } from "./VenueImage.js";
 import { SUPPORT_CATEGORY_LABELS } from "./SupportModal.js";
+import {
+  DEFAULT_GENERAL_SETTINGS,
+  loadGeneralSettings,
+  normalizeWhatsAppNumber,
+  readLocalGeneralSettings,
+  saveGeneralSettings
+} from "../lib/settingsService.js";
 const PAYMENT_METHOD_LABEL = {
   bank_transfer: "Bank Transfer",
   cash: "Cash",
@@ -1053,55 +1061,79 @@ function TermsPoliciesSection({ onToast }) {
     ] }, item.key))
   ] });
 }
-const SETTINGS_STORAGE_KEY = "ronaq_admin_settings_v1";
-const DEFAULT_SETTINGS = {
-  platformName: "Ronaq (رونق)",
-  supportEmail: "orionfxservis@gmail.com",
-  supportPhone: "+92 300 0000000",
-  defaultCity: "Karachi",
-  currencyCode: "PKR",
-  requireApproval: true,
-  maintenanceNotice: ""
-};
 function GeneralSettingsSection({
   onToast
 }) {
-  const [settings, setSettings] = useState(() => {
-    try {
-      const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
-      return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
-  });
-  const handleSave = (e) => {
+  const [settings, setSettings] = useState(() => readLocalGeneralSettings() || DEFAULT_GENERAL_SETTINGS);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let active = true;
+    loadGeneralSettings()
+      .then((loaded) => {
+        if (active && loaded) setSettings(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const handleSave = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
-      window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-      onToast("ok", "General settings saved.");
+      const result = await saveGeneralSettings(settings);
+      setSettings(result.settings);
+      if (result.syncedToCloud) {
+        onToast("ok", "General settings & WhatsApp number saved and synced across mobile & web.");
+      } else {
+        onToast("ok", "Settings saved in this browser. Deploy updated firestore.rules to sync across all devices.");
+      }
     } catch {
       onToast("err", "Could not save settings.");
+    } finally {
+      setSaving(false);
     }
   };
-  return /* @__PURE__ */ jsxs("form", { onSubmit: handleSave, className: "space-y-5 max-w-3xl", children: [
+  const waDigits = normalizeWhatsAppNumber(settings.whatsappNumber);
+  return /* @__PURE__ */ jsxs("form", { onSubmit: (e) => void handleSave(e), className: "space-y-5 max-w-3xl", children: [
     /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-end justify-between gap-4", children: [
       /* @__PURE__ */ jsxs("div", { children: [
         /* @__PURE__ */ jsx("h1", { className: "font-display text-3xl font-semibold text-[#14243A]", children: "General Settings" }),
-        /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-600 mt-1", children: "Platform identity, contact details, and registration workflow preferences." })
+        /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-600 mt-1", children: "Platform identity, Admin WhatsApp number for support alerts, contact details, and registration workflow." })
       ] }),
       /* @__PURE__ */ jsxs(
         "button",
         {
           type: "submit",
-          className: "h-10 px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-xs font-bold hover:bg-[#C4A05D] inline-flex items-center gap-1.5",
+          disabled: saving,
+          className: "h-10 px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-xs font-bold hover:bg-[#C4A05D] inline-flex items-center gap-1.5 disabled:opacity-60",
           children: [
             /* @__PURE__ */ jsx(Settings, { className: "w-4 h-4" }),
-            "Save Settings"
+            saving ? "Saving..." : "Save Settings"
           ]
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-6 grid grid-cols-2 gap-4", children: [
+    /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-6 grid grid-cols-1 md:grid-cols-2 gap-4", children: [
+      /* @__PURE__ */ jsxs("div", { className: "md:col-span-2 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2", children: [
+        /* @__PURE__ */ jsxs("label", { className: "space-y-1.5 block text-xs", children: [
+          /* @__PURE__ */ jsxs("span", { className: "font-bold text-emerald-950 inline-flex items-center gap-1.5", children: [
+            /* @__PURE__ */ jsx(MessageCircle, { className: "w-4 h-4 text-emerald-700" }),
+            "Admin WhatsApp Number (for Support Notifications)"
+          ] }),
+          /* @__PURE__ */ jsx(
+            "input",
+            {
+              type: "tel",
+              value: settings.whatsappNumber || "",
+              onChange: (e) => setSettings((s) => ({ ...s, whatsappNumber: e.target.value })),
+              placeholder: "+92 300 1234567",
+              className: "w-full h-10 px-3 rounded-xl border border-emerald-300 bg-white text-sm font-mono text-[#14243A] focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsx("p", { className: "text-[11px] text-emerald-900/80", children: waDigits ? `All mobile support alerts will route to https://wa.me/${waDigits}` : "Enter a valid number with country code (e.g. +92 300 1234567 or 03001234567)." })
+      ] }),
       /* @__PURE__ */ jsxs("label", { className: "space-y-1 text-xs", children: [
         /* @__PURE__ */ jsx("span", { className: "font-semibold text-slate-700", children: "Platform Name" }),
         /* @__PURE__ */ jsx(
@@ -1175,7 +1207,7 @@ function GeneralSettingsSection({
         ),
         /* @__PURE__ */ jsx("label", { htmlFor: "req-approval", className: "text-xs font-medium text-slate-700", children: "Require Admin approval before publishing mobile registrations" })
       ] }),
-      /* @__PURE__ */ jsxs("label", { className: "space-y-1 text-xs col-span-2", children: [
+      /* @__PURE__ */ jsxs("label", { className: "space-y-1 text-xs md:col-span-2", children: [
         /* @__PURE__ */ jsx("span", { className: "font-semibold text-slate-700", children: "Optional Platform Notice Banner" }),
         /* @__PURE__ */ jsx(
           "textarea",
