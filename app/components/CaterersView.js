@@ -313,7 +313,7 @@ function CaterersView({
           " types"
         ] })
       ] }),
-      /* @__PURE__ */ jsxs("div", { className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-manipulation scroll-px-4 px-4 pb-1.5 flex flex-nowrap items-center gap-1.5 no-scrollbar", children: [
+      /* @__PURE__ */ jsxs("div", { className: "w-full max-w-full overflow-x-auto overscroll-x-contain touch-manipulation scroll-px-4 px-4 pb-2.5 flex flex-nowrap items-center gap-1.5 pavilion-scrollbar-x", children: [
         /* @__PURE__ */ jsx(
           "button",
           {

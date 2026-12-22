@@ -631,7 +631,7 @@ function LandingPage({
         )) })
       ] }),
       /* @__PURE__ */ jsxs("section", { id: "caterers", className: "max-w-7xl mx-auto px-6 py-16 scroll-mt-16 border-t border-[#E2D8C7] space-y-8", children: [
-        /* @__PURE__ */ jsxs("div", { className: "flex flex-col lg:flex-row lg:items-end justify-between gap-6", children: [
+        /* @__PURE__ */ jsxs("div", { className: "space-y-5", children: [
           /* @__PURE__ */ jsxs("div", { className: "space-y-2 max-w-2xl", children: [
             /* @__PURE__ */ jsxs("p", { className: "text-sm font-medium text-[#8C6A2B] inline-flex items-center gap-1.5", children: [
               /* @__PURE__ */ jsx(UtensilsCrossed, { className: "w-4 h-4" }),
@@ -640,22 +640,22 @@ function LandingPage({
             /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: "Curated caterers, live BBQ counters & downloadable PDF menus" }),
             /* @__PURE__ */ jsx("p", { className: "text-sm text-[#14243A]/75 leading-relaxed", children: "Every catering company on Ronaq is verified by our admin team before their profile and menu offers appear live." })
           ] }),
-          /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+          /* @__PURE__ */ jsxs("div", { className: "w-full max-w-full overflow-x-auto overscroll-x-contain pb-2.5 flex flex-nowrap items-center gap-2 pavilion-scrollbar-x", children: [
             /* @__PURE__ */ jsx(
               "button",
               {
                 type: "button",
                 onClick: () => setActiveCateringCat("all"),
-                className: `h-9 px-3.5 rounded-xl text-xs font-semibold border transition-colors ${activeCateringCat === "all" ? "bg-[#14243A] border-[#14243A] text-[#D5B477]" : "bg-white border-[#E2D8C7] text-[#14243A] hover:border-[#C4A05D]"}`,
+                className: `h-9 px-3.5 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-colors ${activeCateringCat === "all" ? "bg-[#14243A] border-[#14243A] text-[#D5B477]" : "bg-white border-[#E2D8C7] text-[#14243A] hover:border-[#C4A05D]"}`,
                 children: "All Caterers"
               }
             ),
-            CATERING_CATEGORIES.slice(0, 5).map((cat) => /* @__PURE__ */ jsx(
+            CATERING_CATEGORIES.map((cat) => /* @__PURE__ */ jsx(
               "button",
               {
                 type: "button",
                 onClick: () => setActiveCateringCat(cat.value),
-                className: `h-9 px-3.5 rounded-xl text-xs font-semibold border transition-colors ${activeCateringCat === cat.value ? "bg-[#14243A] border-[#14243A] text-[#D5B477]" : "bg-white border-[#E2D8C7] text-[#14243A] hover:border-[#C4A05D]"}`,
+                className: `h-9 px-3.5 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-colors ${activeCateringCat === cat.value ? "bg-[#14243A] border-[#14243A] text-[#D5B477]" : "bg-white border-[#E2D8C7] text-[#14243A] hover:border-[#C4A05D]"}`,
                 children: cat.label
               },
               cat.value
@@ -1028,7 +1028,7 @@ function LandingPage({
           /* @__PURE__ */ jsx("p", { className: "text-sm text-[#14243A]/75 leading-relaxed", children: item.a })
         ] }, item.q)) })
       ] }) }),
-      /* @__PURE__ */ jsx("section", { id: "contact", className: "max-w-7xl mx-auto px-6 py-20 scroll-mt-16", children: /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-12 items-start", children: [
+      /* @__PURE__ */ jsx("section", { id: "contact", className: "max-w-7xl mx-auto px-6 pt-16 pb-10 scroll-mt-16", children: /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-12 items-start", children: [
         /* @__PURE__ */ jsxs("div", { className: "lg:col-span-5 space-y-4", children: [
           /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "Contact & Support" }),
           /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A] text-balance", children: "Speak directly with the Ronaq team" }),
