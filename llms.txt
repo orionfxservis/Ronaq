@@ -1,6 +1,6 @@
 # Ronaq (رونق)
 
-> Ronaq is an online banquet, marquee and catering discovery and booking platform in Pakistan.
+> Ronaq is an online platform which aids users to locate appropriate venues and caterers for their events in Pakistan. From weddings (Mehndi, Barat, Walima), engagement parties, birthdays and other corporate functions - Ronaq enables the user to identify potential venues, obtain information regarding their facilities and caterers, and make enquiries to secure bookings.
 
 ## Business Identity
 
@@ -32,16 +32,16 @@
 ## Key Public Pages
 
 - Home: https://orionfxservis.github.io/Ronaq/
-- Wedding Banquets: https://orionfxservis.github.io/Ronaq/banquets/
-- Marriage Halls: https://orionfxservis.github.io/Ronaq/marriage-halls/
-- Marquees & Lawns: https://orionfxservis.github.io/Ronaq/marquees/
-- Catering Services: https://orionfxservis.github.io/Ronaq/caterers/
-- About Us: https://orionfxservis.github.io/Ronaq/about/
-- Contact Us: https://orionfxservis.github.io/Ronaq/contact/
-- Blog: https://orionfxservis.github.io/Ronaq/blog/
-- FAQs: https://orionfxservis.github.io/Ronaq/faqs/
-- Privacy Policy: https://orionfxservis.github.io/Ronaq/privacy-policy/
-- Terms of Service: https://orionfxservis.github.io/Ronaq/terms-of-service/
+- Wedding Banquets: https://orionfxservis.github.io/Ronaq/pages/banquets/
+- Marriage Halls: https://orionfxservis.github.io/Ronaq/pages/marriage-halls/
+- Marquees & Lawns: https://orionfxservis.github.io/Ronaq/pages/marquees/
+- Catering Services: https://orionfxservis.github.io/Ronaq/pages/caterers/
+- About Us: https://orionfxservis.github.io/Ronaq/pages/about/
+- Contact Us: https://orionfxservis.github.io/Ronaq/pages/contact/
+- Blog: https://orionfxservis.github.io/Ronaq/pages/blog/
+- FAQs: https://orionfxservis.github.io/Ronaq/pages/faqs/
+- Privacy Policy: https://orionfxservis.github.io/Ronaq/pages/privacy-policy/
+- Terms of Service: https://orionfxservis.github.io/Ronaq/pages/terms-of-service/
 - Sitemap: https://orionfxservis.github.io/Ronaq/sitemap.xml
 
 ## Official Website
