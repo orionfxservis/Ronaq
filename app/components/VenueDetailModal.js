@@ -659,6 +659,13 @@ function VenueDetailModal({
                             venue.banquetPhone
                           ] })
                         ] })
+                      ] }) : !user ? /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-6 text-center space-y-4", children: [
+                        /* @__PURE__ */ jsx("div", { className: "w-12 h-12 rounded-2xl bg-[#14243A] text-[#D5B477] flex items-center justify-center mx-auto", children: /* @__PURE__ */ jsx(Building2, { className: "w-6 h-6" }) }),
+                        /* @__PURE__ */ jsxs("div", { className: "space-y-1.5", children: [
+                          /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-[#14243A]", children: "Send Booking Inquiry" }),
+                          /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 leading-relaxed", children: "Sign in with Google first to submit a booking request and track confirmation updates." })
+                        ] }),
+                        /* @__PURE__ */ jsx("button", { type: "button", onClick: () => void onSignIn(), className: "w-full h-12 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-sm font-bold active:scale-[0.99] transition-all", children: "Sign in with Google" })
                       ] }) : /* @__PURE__ */ jsxs(Fragment, { children: [
                       /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-slate-900 mb-1", children: "Send Booking Inquiry" }),
                       /* @__PURE__ */ jsxs("p", { className: "text-xs text-slate-500 mb-4", children: [

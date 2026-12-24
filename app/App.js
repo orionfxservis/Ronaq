@@ -1717,7 +1717,14 @@ function App() {
               }
             )
           ] })
-        ] }) : /* @__PURE__ */ jsxs("div", { className: "py-4 space-y-4 overflow-x-clip", children: [
+        ] }) : !user ? /* @__PURE__ */ jsx("div", { className: "px-4 py-10", children: /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-6 text-center space-y-4", children: [
+          /* @__PURE__ */ jsx("div", { className: "w-12 h-12 rounded-2xl bg-[#14243A] text-[#D5B477] flex items-center justify-center mx-auto", children: /* @__PURE__ */ jsx(ClipboardList, { className: "w-6 h-6" }) }),
+          /* @__PURE__ */ jsxs("div", { className: "space-y-1.5", children: [
+            /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Book a Banquet" }),
+            /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 leading-relaxed", children: "Sign in with Google to submit a booking request, browse available banquets & halls, and track confirmation updates." })
+          ] }),
+          /* @__PURE__ */ jsx("button", { type: "button", onClick: () => void handleSignIn(), className: "w-full h-12 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-sm font-bold active:scale-[0.99] transition-all", children: "Sign in with Google" })
+        ] }) }) : /* @__PURE__ */ jsxs("div", { className: "py-4 space-y-4 overflow-x-clip", children: [
           /* @__PURE__ */ jsxs("div", { className: "px-4 space-y-1", children: [
             /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Book a Banquet" }),
             /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600", children: "Your current city is selected automatically. Enter your event details to view available banquets, halls & ballrooms." })

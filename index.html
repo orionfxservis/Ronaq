@@ -111,25 +111,22 @@
         ]
       }
     </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-    <link rel="preconnect" href="https://esm.sh" crossorigin />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Naskh+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-
-    <!-- Tailwind CSS v4 Browser Runtime (No npm / build step required) -->
+    <!-- Tailwind CSS v4 Browser Runtime -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-
     <style type="text/tailwindcss">
       @theme {
         --font-display: "Fraunces", Georgia, serif;
         --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
         --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-
         --color-navy-950: #0d192b;
         --color-navy-900: #14243a;
         --color-navy-800: #1e3454;
@@ -141,7 +138,6 @@
         --color-ivory-50: #f8f5ef;
         --color-ivory-100: #f0eadf;
       }
-
       @layer base {
         html {
           font-family: var(--font-sans);
@@ -149,7 +145,6 @@
           color: #14243a;
           -webkit-tap-highlight-color: transparent;
         }
-
         body {
           font-family: var(--font-sans);
           background-color: #f8f5ef;
@@ -158,28 +153,23 @@
           max-width: 100%;
           overscroll-behavior-y: auto;
         }
-
         h1,
         h2,
         .font-display {
           font-family: var(--font-display);
         }
-
         .font-urdu {
           font-family: "Noto Naskh Arabic", "Geeza Pro", "Tahoma", serif;
         }
-
         .tabular-nums {
           font-variant-numeric: tabular-nums;
         }
       }
     </style>
-
     <style>
       .pb-safe {
         padding-bottom: env(safe-area-inset-bottom, 0px);
       }
-
       .no-scrollbar {
         -ms-overflow-style: none;
         scrollbar-width: none;
@@ -187,7 +177,6 @@
       .no-scrollbar::-webkit-scrollbar {
         display: none;
       }
-
       .pavilion-scrollbar-x {
         scrollbar-width: thin;
         scrollbar-color: #c4a05d #eae2d3;
@@ -208,7 +197,6 @@
       .pavilion-scrollbar-x::-webkit-scrollbar-thumb:hover {
         background: #14243a;
       }
-
       @keyframes pavilion-marquee-rtl {
         0% {
           transform: translate3d(0, 0, 0);
@@ -217,7 +205,6 @@
           transform: translate3d(-50%, 0, 0);
         }
       }
-
       .pavilion-banner-track {
         display: flex;
         width: max-content;
@@ -230,13 +217,11 @@
       .pavilion-banner-track:focus-within {
         animation-play-state: paused;
       }
-
       @keyframes ronaq-spin {
         to {
           transform: rotate(360deg);
         }
       }
-
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -272,7 +257,6 @@
         <p id="ronaq-boot-hint" style="font-size:13px;color:#64748B;max-width:420px;margin:0;"></p>
       </div>
     </div>
-
     <script>
       window.__ronaqDeferredInstallPrompt = null;
       window.addEventListener('beforeinstallprompt', function (e) {
@@ -295,7 +279,6 @@
         }
       });
     </script>
-
     <noscript>
       <main style="max-width:960px;margin:0 auto;padding:32px 20px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#14243A;">
         <h1>Ronaq (رونق) – Banquet Booking, Marquees &amp; Catering Services in Pakistan</h1>
@@ -316,7 +299,6 @@
         </nav>
       </main>
     </noscript>
-
     <script type="module" src="./app/main.js"></script>
     <script>
       if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
