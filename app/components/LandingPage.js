@@ -515,12 +515,12 @@ function LandingPage({
               }
             ),
             /* @__PURE__ */ jsx("p", { className: "text-base leading-relaxed text-[#14243A]/75 max-w-[54ch]", children: "Ronaq (رونق) brings verified wedding banquets, architectural marquees, and corporate event spaces together with real-time daytime and night shift calendars, clear guest capacities, and direct owner inquiries." }),
-            /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-3 pt-2", children: [
+            /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 max-w-lg", children: [
               /* @__PURE__ */ jsxs(
                 "a",
                 {
                   href: "#venues",
-                  className: "h-11 px-5 rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0",
+                  className: "h-11 px-5 rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap",
                   children: [
                     "Explore Banquets",
                     /* @__PURE__ */ jsx(ArrowRight, { className: "w-4 h-4 text-[#D5B477]" })
@@ -531,7 +531,7 @@ function LandingPage({
                 "a",
                 {
                   href: "#caterers",
-                  className: "h-11 px-5 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors inline-flex items-center whitespace-nowrap shrink-0",
+                  className: "h-11 px-5 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors inline-flex items-center justify-center whitespace-nowrap",
                   children: "Find Caterers"
                 }
               ),
@@ -539,7 +539,7 @@ function LandingPage({
                 "a",
                 {
                   href: "#venues",
-                  className: "text-xs font-semibold text-[#14243A] hover:text-[#8C6A2B] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+                  className: "h-11 px-5 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors inline-flex items-center justify-center whitespace-nowrap",
                   children: "Check Availability"
                 }
               ),
@@ -547,7 +547,7 @@ function LandingPage({
                 "a",
                 {
                   href: "#how-it-works",
-                  className: "text-xs font-semibold text-[#8C6A2B] hover:text-[#14243A] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+                  className: "h-11 px-5 rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors inline-flex items-center justify-center whitespace-nowrap",
                   children: "Register Your Business"
                 }
               )
@@ -555,9 +555,26 @@ function LandingPage({
             /* @__PURE__ */ jsxs("div", { className: "pt-4 border-t border-[#E5DDD0] flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#14243A]/70", children: [
               /* @__PURE__ */ jsx("span", { children: "Day & Night Shifts" }),
               /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: "·" }),
-              /* @__PURE__ */ jsx("span", { children: "Verified Banquets & Caterers" }),
+              /* @__PURE__ */ jsx("span", { children: "Banquets & Caterers" }),
               /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: "·" }),
-              /* @__PURE__ */ jsx("span", { className: "font-semibold text-[#8C6A2B]", children: "Book & Register on Mobile App" })
+              /* @__PURE__ */ jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: async () => {
+                    if (canDirectInstall && onInstallApp) {
+                      await onInstallApp();
+                    } else {
+                      setInstallGuideOpen(true);
+                    }
+                  },
+                  className: "h-8 px-3.5 rounded-lg bg-[#14243A] hover:bg-[#1E3454] text-[#D5B477] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer",
+                  children: [
+                    /* @__PURE__ */ jsx(Smartphone, { className: "w-3.5 h-3.5 shrink-0" }),
+                    "Book & Register on Mobile App"
+                  ]
+                }
+              )
             ] })
           ] }),
           /* @__PURE__ */ jsxs(
