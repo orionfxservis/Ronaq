@@ -1,5 +1,5 @@
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import {
@@ -72,9 +72,9 @@ import { AvailabilityOverview } from "./components/AvailabilityOverview.js";
 import { CaterersView } from "./components/CaterersView.js";
 import { CatererForm } from "./components/CatererForm.js";
 import { CatererDashboard } from "./components/CatererDashboard.js";
-import { OwnerPanel } from "./components/OwnerPanel.js";
-import { AdminPanel } from "./components/AdminPanel.js";
-import { LandingPage } from "./components/LandingPage.js";
+const OwnerPanel = lazy(() => import("./components/OwnerPanel.js").then((m) => ({ default: m.OwnerPanel })));
+const AdminPanel = lazy(() => import("./components/AdminPanel.js").then((m) => ({ default: m.AdminPanel })));
+const LandingPage = lazy(() => import("./components/LandingPage.js").then((m) => ({ default: m.LandingPage })));
 import { VenueDetailModal } from "./components/VenueDetailModal.js";
 import { SupportModal } from "./components/SupportModal.js";
 import { FloatingActions } from "./components/FloatingActions.js";
@@ -501,7 +501,7 @@ function App() {
   const [adminSupportMessages, setAdminSupportMessages] = useState([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef(null);
-  const [loadingData, setLoadingData] = useState(true);
+  const [loadingData, setLoadingData] = useState(false);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
@@ -630,8 +630,7 @@ function App() {
     });
     return () => unsub();
   }, []);
-  const refreshData = useCallback(async () => {
-    setLoadingData(true);
+  const refreshPublicCatalog = useCallback(async () => {
     try {
       const [activeVenues, slots, activeBanners2, caterersAll, catererPostsAll] = await Promise.all([
         fetchActiveVenues(),
@@ -645,6 +644,14 @@ function App() {
       setLiveBanners(activeBanners2);
       setAllCaterers(caterersAll);
       setAllCatererPosts(catererPostsAll);
+    } catch (err) {
+      console.error("Public catalog sync error:", err);
+    }
+  }, []);
+  const refreshData = useCallback(async () => {
+    setLoadingData(true);
+    try {
+      await refreshPublicCatalog();
       if (user) {
         const [ownedOrAll, ownInq, custInq, supMsgs] = await Promise.all([
           fetchOwnerVenues(user.uid, isAdmin),
@@ -667,16 +674,23 @@ function App() {
     } finally {
       setLoadingData(false);
     }
-  }, [user, isAdmin]);
+  }, [user, isAdmin, refreshPublicCatalog]);
   useEffect(() => {
-    if (authReady) {
+    void refreshPublicCatalog();
+  }, [refreshPublicCatalog]);
+  useEffect(() => {
+    if (authReady && user) {
       void refreshData();
+    } else if (authReady && !user) {
+      setManagedVenues([]);
+      setOwnerInquiries([]);
+      setCustomerInquiries([]);
+      setAdminSupportMessages([]);
     }
-  }, [authReady, refreshData]);
+  }, [authReady, user, refreshData]);
   useEffect(() => {
-    if (!authReady) return;
     return subscribeLiveSync(refreshData);
-  }, [authReady, refreshData]);
+  }, [refreshData]);
   const scrollMobileTop = () => {
     if (mobileScrollRef.current) {
       mobileScrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
@@ -1686,7 +1700,7 @@ function App() {
               /* @__PURE__ */ jsx(ChevronLeft, { className: "w-4 h-4" }),
               "Back to Registration Options"
             ] }),
-            /* @__PURE__ */ jsx(
+            /* @__PURE__ */ jsx(Suspense, { fallback: /* @__PURE__ */ jsx("div", { className: "p-8 text-center text-sm text-slate-500", children: "Loading Owner Console..." }), children: /* @__PURE__ */ jsx(
               OwnerPanel,
               {
                 user,
@@ -1703,7 +1717,7 @@ function App() {
                   setSelectedVenue(venue);
                 }
               }
-            )
+            ) })
           ] }) : registerMode === "caterer_manage" ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", children: [
             /* @__PURE__ */ jsxs("button", { type: "button", onClick: () => setRegisterMode("choose"), className: "inline-flex items-center gap-1 text-xs font-semibold text-[#8C6A2B]", children: [
               /* @__PURE__ */ jsx(ChevronLeft, { className: "w-4 h-4" }),
@@ -2501,7 +2515,7 @@ function App() {
       ] })
     ] }) }),
     isMobileAppActive ? /* @__PURE__ */ jsx("div", { className: "flex-1 w-full", children: mobileAppView }) : desktopView === "landing" ? /* @__PURE__ */ jsxs("div", { className: "flex-1", children: [
-      /* @__PURE__ */ jsx(
+      /* @__PURE__ */ jsx(Suspense, { fallback: /* @__PURE__ */ jsx("div", { className: "min-h-[60vh] flex items-center justify-center text-sm text-slate-500", children: "Loading Ronaq (رونق)..." }), children: /* @__PURE__ */ jsx(
         LandingPage,
         {
           venues: catalogVenues,
@@ -2527,7 +2541,7 @@ function App() {
           canDirectInstall: Boolean(installPrompt),
           onInstallApp: handleInstallAndroidApp
         }
-      ),
+      ) }),
       selectedVenue && /* @__PURE__ */ jsx(
         VenueDetailModal,
         {
@@ -2549,7 +2563,7 @@ function App() {
         }
       )
     ] }) : /* @__PURE__ */ jsxs("div", { className: "flex-1", children: [
-      /* @__PURE__ */ jsx(
+      /* @__PURE__ */ jsx(Suspense, { fallback: /* @__PURE__ */ jsx("div", { className: "min-h-[60vh] flex items-center justify-center text-sm text-slate-500", children: "Loading Admin Panel..." }), children: /* @__PURE__ */ jsx(
         AdminPanel,
         {
           user,
@@ -2568,7 +2582,7 @@ function App() {
             setSelectedVenue(venue);
           }
         }
-      ),
+      ) }),
       selectedVenue && /* @__PURE__ */ jsx(
         VenueDetailModal,
         {
