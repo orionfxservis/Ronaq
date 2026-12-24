@@ -275,7 +275,7 @@ function LandingPage({
           onClick: handleGoHome,
           className: "flex items-center gap-2.5 font-display text-2xl font-semibold tracking-tight text-[#F8F5EF] whitespace-nowrap shrink-0",
           children: [
-            /* @__PURE__ */ jsx("img", { src: "./assets/images/ronaq-logo.jpg", alt: "Ronaq (رونق) Logo", className: "w-10 h-10 rounded-xl object-cover border border-[#D5B477]/70 bg-[#07152B] shadow-xs shrink-0" }),
+            /* @__PURE__ */ jsx("img", { src: "./assets/images/ronaq-logo.jpg", alt: "Ronaq (رونق) Logo", decoding: "async", className: "w-10 h-10 rounded-xl object-cover border border-[#D5B477]/70 bg-[#07152B] shadow-xs shrink-0" }),
             /* @__PURE__ */ jsxs("span", { children: [
               "Ronaq",
               " ",
@@ -951,8 +951,8 @@ function LandingPage({
         /* @__PURE__ */ jsxs("div", { className: "pt-4 border-t border-[#D5B477]/20 flex flex-wrap items-center justify-between gap-4 text-xs", children: [
           /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-4", children: [
             /* @__PURE__ */ jsx("a", { href: "#contact", className: "text-[#D5B477] font-semibold hover:underline underline-offset-4", children: "Contact & Customer Support →" }),
-            /* @__PURE__ */ jsx("a", { href: "./privacy-policy/", className: "text-[#F8F5EF]/80 hover:text-[#D5B477] underline underline-offset-4", children: "Privacy Policy" }),
-            /* @__PURE__ */ jsx("a", { href: "./terms-of-service/", className: "text-[#F8F5EF]/80 hover:text-[#D5B477] underline underline-offset-4", children: "Terms of Service" })
+            /* @__PURE__ */ jsx("a", { href: "./pages/privacy-policy/", className: "text-[#F8F5EF]/80 hover:text-[#D5B477] underline underline-offset-4", children: "Privacy Policy" }),
+            /* @__PURE__ */ jsx("a", { href: "./pages/terms-of-service/", className: "text-[#F8F5EF]/80 hover:text-[#D5B477] underline underline-offset-4", children: "Terms of Service" })
           ] }),
           /* @__PURE__ */ jsx("span", { className: "text-[#F8F5EF]/60", children: "Booking & Registration processed exclusively via Ronaq Mobile App" })
         ] })
@@ -1035,8 +1035,8 @@ function LandingPage({
                 ")"
               ] })
             ] }),
-            /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/80 leading-relaxed", children: "Ronaq is an online banquet, marquee and catering discovery platform designed to help people find suitable event venues and catering services in Pakistan." }),
-            /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/80 leading-relaxed", children: "Whether you are planning a wedding, Mehndi, Barat, Walima, engagement, birthday celebration or corporate event, Ronaq helps you explore available venues, compare facilities, discover catering businesses and submit booking inquiries." }),
+            /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/80 leading-relaxed", children: "Ronaq is an online platform which aids users to locate appropriate venues and caterers for their events in Pakistan." }),
+            /* @__PURE__ */ jsx("p", { className: "text-base text-[#14243A]/80 leading-relaxed", children: "From weddings (Mehndi, Barat, Walima), engagement parties, birthdays and other corporate functions - Ronaq enables the user to identify potential venues, obtain information regarding their facilities and caterers, and make enquiries to secure bookings." }),
             /* @__PURE__ */ jsxs("div", { className: "pt-2 space-y-2.5", children: [
               /* @__PURE__ */ jsx("h3", { className: "font-display text-xl font-semibold text-[#14243A]", children: "Our Platform Services" }),
               /* @__PURE__ */ jsxs("ul", { className: "space-y-2 text-sm text-[#14243A]/80 leading-relaxed", children: [
@@ -1111,7 +1111,7 @@ function LandingPage({
                     ]
                   }
                 ),
-                /* @__PURE__ */ jsx("a", { href: "./about/", className: "text-xs font-semibold text-[#D5B477] hover:underline underline-offset-4", children: "Read Full About Page →" })
+                /* @__PURE__ */ jsx("a", { href: "./pages/about/", className: "text-xs font-semibold text-[#D5B477] hover:underline underline-offset-4", children: "Read Full About Page →" })
               ] })
             ] }),
             /* @__PURE__ */ jsx("div", { className: "grid grid-cols-2 gap-3", children: [
@@ -1144,7 +1144,7 @@ function LandingPage({
             /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-[#8C6A2B]", children: "Answers for Families, Venue Owners & Caterers" }),
             /* @__PURE__ */ jsx("h2", { className: "font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[#14243A]", children: "Frequently Asked Questions" })
           ] }),
-          /* @__PURE__ */ jsx("a", { href: "./faqs/", className: "text-sm font-semibold text-[#8C6A2B] hover:text-[#14243A] underline underline-offset-4 shrink-0", children: "View Dedicated FAQs Page →" })
+          /* @__PURE__ */ jsx("a", { href: "./pages/faqs/", className: "text-sm font-semibold text-[#8C6A2B] hover:text-[#14243A] underline underline-offset-4 shrink-0", children: "View Dedicated FAQs Page →" })
         ] }),
         /* @__PURE__ */ jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-5", children: [
           {
@@ -1351,14 +1351,14 @@ function LandingPage({
         /* @__PURE__ */ jsxs("div", { className: "md:col-span-3 space-y-3", children: [
           /* @__PURE__ */ jsx("h3", { className: "text-sm font-semibold text-[#D5B477]", children: "Explore Pages" }),
           /* @__PURE__ */ jsxs("ul", { className: "space-y-2 text-sm text-[#F8F5EF]/75", children: [
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./banquets/", className: "hover:text-[#D5B477] transition-colors", children: "Banquets" }) }),
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./marriage-halls/", className: "hover:text-[#D5B477] transition-colors", children: "Marriage Halls" }) }),
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./marquees/", className: "hover:text-[#D5B477] transition-colors", children: "Marquees" }) }),
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./caterers/", className: "hover:text-[#D5B477] transition-colors", children: "Catering Services" }) }),
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./about/", className: "hover:text-[#D5B477] transition-colors", children: "About Us" }) }),
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./contact/", className: "hover:text-[#D5B477] transition-colors", children: "Contact Us" }) }),
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./blog/", className: "hover:text-[#D5B477] transition-colors", children: "Blog" }) }),
-            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./faqs/", className: "hover:text-[#D5B477] transition-colors", children: "FAQs" }) })
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./pages/banquets/", className: "hover:text-[#D5B477] transition-colors", children: "Banquets" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./pages/marriage-halls/", className: "hover:text-[#D5B477] transition-colors", children: "Marriage Halls" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./pages/marquees/", className: "hover:text-[#D5B477] transition-colors", children: "Marquees" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./pages/caterers/", className: "hover:text-[#D5B477] transition-colors", children: "Catering Services" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./pages/about/", className: "hover:text-[#D5B477] transition-colors", children: "About Us" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./pages/contact/", className: "hover:text-[#D5B477] transition-colors", children: "Contact Us" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./pages/blog/", className: "hover:text-[#D5B477] transition-colors", children: "Blog" }) }),
+            /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx("a", { href: "./pages/faqs/", className: "hover:text-[#D5B477] transition-colors", children: "FAQs" }) })
           ] })
         ] }),
         /* @__PURE__ */ jsxs("div", { className: "md:col-span-3 space-y-3", children: [
@@ -1424,8 +1424,8 @@ function LandingPage({
       /* @__PURE__ */ jsx("div", { className: "border-t border-[#F8F5EF]/10", children: /* @__PURE__ */ jsxs("div", { className: "max-w-7xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#F8F5EF]/60", children: [
         /* @__PURE__ */ jsx("p", { children: "© 2026 Ronaq (رونق). All rights reserved." }),
         /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-4", children: [
-          /* @__PURE__ */ jsx("a", { href: "./privacy-policy/", className: "hover:text-[#D5B477] transition-colors", children: "Privacy Policy" }),
-          /* @__PURE__ */ jsx("a", { href: "./terms-of-service/", className: "hover:text-[#D5B477] transition-colors", children: "Terms of Service" }),
+          /* @__PURE__ */ jsx("a", { href: "./pages/privacy-policy/", className: "hover:text-[#D5B477] transition-colors", children: "Privacy Policy" }),
+          /* @__PURE__ */ jsx("a", { href: "./pages/terms-of-service/", className: "hover:text-[#D5B477] transition-colors", children: "Terms of Service" }),
           /* @__PURE__ */ jsx("a", { href: "./llms.txt", className: "hover:text-[#D5B477] transition-colors", children: "llms.txt" }),
           /* @__PURE__ */ jsx("a", { href: "./sitemap.xml", className: "hover:text-[#D5B477] transition-colors", children: "Sitemap" })
         ] })
