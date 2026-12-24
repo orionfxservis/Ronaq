@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ronaq-pwa-v34';
+const CACHE_NAME = 'ronaq-pwa-v35';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,6 +35,16 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   const p = url.pathname;
+  if (
+    p.includes('/@vite/') ||
+    p.includes('/@fs/') ||
+    p.includes('/node_modules/') ||
+    p.includes('/__vite_ping') ||
+    url.search.includes('v=')
+  ) {
+    return;
+  }
+
   const isImageOrIcon =
     p.includes('/assets/images/') ||
     p.includes('/assets/icons/') ||
@@ -62,22 +72,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Stale-while-revalidate for JS/CSS modules: instant startup + background update
+  // 2. Network-first for JS/CSS modules so updates never serve stale cached modules
   if (isCodeOrStyle) {
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(event.request).then((cached) => {
-          const networkPromise = fetch(event.request)
-            .then((response) => {
-              if (response && response.status === 200) {
-                cache.put(event.request, response.clone());
-              }
-              return response;
-            })
-            .catch(() => cached);
-          return cached || networkPromise;
-        }),
-      ),
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request)),
     );
     return;
   }
