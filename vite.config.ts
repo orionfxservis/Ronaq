@@ -20,10 +20,27 @@ export default defineConfig(() => {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
+          if (!fs.existsSync(distDir)) {
+            return;
+          }
           const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          const distSrcAssets = path.resolve(distDir, 'src/assets');
+          if (fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, distSrcAssets, {recursive: true, force: true});
+          }
+          for (const dir of ['assets', 'pages', 'caterers']) {
+            const from = path.resolve(__dirname, dir);
+            const to = path.resolve(distDir, dir);
+            if (fs.existsSync(from)) {
+              fs.cpSync(from, to, {recursive: true, force: true});
+            }
+          }
+          for (const file of ['manifest.webmanifest', 'sw.js', 'llms.txt']) {
+            const from = path.resolve(__dirname, file);
+            const to = path.resolve(distDir, file);
+            if (fs.existsSync(from)) {
+              fs.copyFileSync(from, to);
+            }
           }
         },
       },
@@ -31,7 +48,15 @@ export default defineConfig(() => {
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'lucide-react',
+        'firebase/app',
+        'firebase/auth',
+        'firebase/firestore',
+      ],
     },
     resolve: {
       dedupe: ['react', 'react-dom'],

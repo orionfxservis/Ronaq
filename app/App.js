@@ -1088,41 +1088,19 @@ function App() {
           ]
         }
       ),
-      /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-1.5 shrink-0", children: [
-        /* @__PURE__ */ jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => setSupportModalOpen(true),
-            "aria-label": "Support",
-            className: "h-9 px-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/40 inline-flex items-center gap-1 text-[11px] font-semibold text-[#F8F5EF] transition-colors shrink-0",
-            children: [
-              /* @__PURE__ */ jsx(Headphones, { className: "w-3.5 h-3.5 text-[#D5B477]" }),
-              /* @__PURE__ */ jsx("span", { children: "Support" })
-            ]
-          }
-        ),
-        user ? /* @__PURE__ */ jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => void handleSignOut(),
-            "aria-label": "Sign out",
-            title: user.displayName || user.email || "Account",
-            className: "h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/30 flex items-center justify-center text-[#F8F5EF] transition-colors",
-            children: /* @__PURE__ */ jsx(LogOut, { className: "w-4 h-4" })
-          }
-        ) : /* @__PURE__ */ jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => void handleSignIn(),
-            "aria-label": "Sign in",
-            className: "h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/30 flex items-center justify-center text-[#F8F5EF] transition-colors",
-            children: /* @__PURE__ */ jsx(UserCircle2, { className: "w-4 h-4" })
-          }
-        )
-      ] })
+      /* @__PURE__ */ jsx("div", { className: "flex items-center gap-1.5 shrink-0", children: /* @__PURE__ */ jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => setSupportModalOpen(true),
+          "aria-label": "Support",
+          className: "h-9 px-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-[#D5B477]/40 inline-flex items-center gap-1 text-[11px] font-semibold text-[#F8F5EF] transition-colors shrink-0",
+          children: [
+            /* @__PURE__ */ jsx(Headphones, { className: "w-3.5 h-3.5 text-[#D5B477]" }),
+            /* @__PURE__ */ jsx("span", { children: "Support" })
+          ]
+        }
+      ) })
     ] }),
     /* @__PURE__ */ jsx(
       "div",
@@ -1155,37 +1133,18 @@ function App() {
                   ]
                 }
               ),
-              /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-1.5 shrink-0", children: [
-                /* @__PURE__ */ jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => openMobileScreen("register"),
-                    className: "h-8 px-3 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-[11px] font-bold shadow-xs whitespace-nowrap active:scale-95 transition-transform",
-                    children: "Register Banquet"
-                  }
-                ),
-                user ? /* @__PURE__ */ jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => void handleSignOut(),
-                    "aria-label": "Sign out",
-                    title: user.displayName || user.email || "Account",
-                    className: "h-8 w-8 rounded-xl bg-white/10 hover:bg-white/20 border border-[#D5B477]/40 flex items-center justify-center text-[#F8F5EF] shrink-0 transition-colors",
-                    children: /* @__PURE__ */ jsx(LogOut, { className: "w-3.5 h-3.5" })
-                  }
-                ) : /* @__PURE__ */ jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => void handleSignIn(),
-                    "aria-label": "Sign in",
-                    className: "h-8 w-8 rounded-xl bg-white/10 hover:bg-white/20 border border-[#D5B477]/40 flex items-center justify-center text-[#F8F5EF] shrink-0 transition-colors",
-                    children: /* @__PURE__ */ jsx(UserCircle2, { className: "w-4 h-4" })
-                  }
-                )
-              ] })
+              /* @__PURE__ */ jsx("div", { className: "flex items-center gap-1.5 shrink-0", children: /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setSupportModalOpen(false);
+                    openMobileScreen("register");
+                  },
+                  className: "h-8 px-3 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-[11px] font-bold shadow-xs whitespace-nowrap active:scale-95 transition-transform",
+                  children: "Register Now"
+                }
+              ) })
             ] }),
             /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2", children: [
               /* @__PURE__ */ jsxs("div", { className: "flex-1 min-w-0 h-9 rounded-xl bg-white text-[#14243A] px-2.5 flex items-center gap-1.5 border border-[#E7DFD1] shadow-xs", children: [
