@@ -291,6 +291,13 @@
           hint.textContent = 'Startup notice: ' + ev.message;
         }
       });
+      window.addEventListener('unhandledrejection', function (ev) {
+        var boot = document.getElementById('ronaq-boot-screen');
+        var hint = document.getElementById('ronaq-boot-hint');
+        if (boot && hint && ev && ev.reason) {
+          hint.textContent = 'Startup notice: ' + (ev.reason.message || String(ev.reason));
+        }
+      });
     </script>
     <noscript>
       <main style="max-width:960px;margin:0 auto;padding:32px 20px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#14243A;">
@@ -316,7 +323,14 @@
     <script>
       if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js').catch(function () {});
+          navigator.serviceWorker
+            .register('./sw.js?v=36')
+            .then(function (reg) {
+              if (reg && typeof reg.update === 'function') {
+                reg.update().catch(function () {});
+              }
+            })
+            .catch(function () {});
         });
       }
     </script>

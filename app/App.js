@@ -435,8 +435,12 @@ function App() {
     const mq = window.matchMedia("(min-width: 1024px)");
     const onChange = (e) => setIsDesktop(e.matches);
     setIsDesktop(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    if (mq.addEventListener) {
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
   }, []);
   const [desktopView, setDesktopView] = useState(() => {
     if (typeof window === "undefined") return "landing";

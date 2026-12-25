@@ -1,7 +1,18 @@
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { doc, getDocFromServer, getFirestore } from "firebase/firestore";
-import firebaseConfig from "../../firebase-applet-config.json" with { type: "json" };
+const firebaseConfig = {
+  projectId: "gen-lang-client-0658779700",
+  appId: "1:507428043401:web:e8f8e80b82f1cdf6a6a458",
+  apiKey: "AIzaSyBO9IOk1O60PASQedlTUOJrvbY5BNcF4nM",
+  authDomain: "gen-lang-client-0658779700.firebaseapp.com",
+  firestoreDatabaseId: "ai-studio-ronaq-e60a4e74-61ac-46a4-8ad4-d5f9be8d571c",
+  storageBucket: "gen-lang-client-0658779700.firebasestorage.app",
+  messagingSenderId: "507428043401",
+  measurementId: "",
+  oAuthClientId: "507428043401-0p08drbsovga9ms065ofals4rlsns9g1.apps.googleusercontent.com",
+  recaptchaSiteKey: ""
+};
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 const auth = getAuth(app);
