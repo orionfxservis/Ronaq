@@ -1,6 +1,8 @@
 # Ronaq (رونق)
 
-> Ronaq is an online platform which aids users to locate appropriate venues and caterers for their events in Pakistan. From weddings (Mehndi, Barat, Walima), engagement parties, birthdays and other corporate functions - Ronaq enables the user to identify potential venues, obtain information regarding their facilities and caterers, and make enquiries to secure bookings.
+> Ronaq is an online event venue and catering marketplace in Pakistan. For weddings (Mehndi, Barat, Walima), engagements, birthdays, and corporate functions, Ronaq helps hosts compare banquets, marriage halls, marquees, lawns, and catering businesses, review facilities and menus, and submit booking enquiries.
+
+*Note: This `llms.txt` file serves as supporting documentation for search engines and AI assistants summarizing Ronaq's public pages and taxonomy. Availability, pricing, and policies are determined by each listed venue or caterer on the platform.*
 
 ## Business Identity
 
@@ -8,42 +10,62 @@
 - Urdu Name: رونق
 - Business Type: Event venue and catering marketplace
 - Primary Market: Pakistan
-- Main Services: Banquets, marquees and catering
-- Audience: Customers, banquet owners and catering businesses
+- Main Services: Wedding banquets, marriage halls, marquees, lawns, and catering services
+- Audience: Families and event hosts, corporate organizers, banquet and hall owners, marquee/lawn operators, and catering companies
+- Contact & Support: https://orionfxservis.github.io/Ronaq/pages/contact/
 
-## Main Services
+## Marketplace Coverage in Pakistan
 
-- Banquet and marriage hall discovery
-- Wedding marquee and lawn listings
-- Catering business discovery
-- Catering menus and food packages
-- Venue availability and booking inquiries
-- Banquet owner registration
-- Catering business registration
+Ronaq serves event hosts and hospitality businesses across Pakistan, with dedicated city-specific planning guides covering:
 
-## Intended Audience
+- Karachi (banquet halls, marriage halls, wedding marquees, and wedding catering services)
+- Lahore (banquet halls and wedding venue planning)
+- Islamabad (wedding venues, marquees, and event halls)
+- Hyderabad (wedding venues, banquets, and halls)
 
-- People planning weddings and celebrations
-- Customers looking for event venues
-- Banquet and marriage hall owners
-- Marquee and lawn operators
-- Catering businesses
+Listings and availability vary by city and date as venues and caterers register on the platform.
 
-## Key Public Pages
+## Venue & Service Taxonomy
+
+- **Wedding Banquets**: Enclosed, climate-controlled halls suited for formal Barat, Walima, reception, and corporate dining with indoor lighting, stage setups, and dining service.
+- **Marriage Halls (Shadi Halls)**: Purpose-built single or multi-portion neighborhood halls designed for Mehndi, Rukhsati, Barat, and Walima gatherings at practical community budgets.
+- **Marquees & Lawns**: Large semi-permanent tented pavilions or open-air garden lawns accommodating high guest counts, custom stage themes, and seasonal outdoor weddings.
+- **Catering Services**: Professional event caterers providing traditional Pakistani cuisine, live cooking stations, BBQ, desserts, tableware, and per-head food packages (with or without venue tie-ups).
+
+## Booking & Registration Process
+
+- **For Event Hosts / Families**: Browse venue categories or city guides, review listed facilities, guest capacity, and catering options, sign in on the mobile experience, and submit an enquiry to confirm date availability and custom quotations directly.
+- **For Banquet, Hall & Marquee Owners**: Open Ronaq's partner/owner registration option to submit venue details, location, guest capacity, amenities, and photos for platform review and listing.
+- **For Catering Businesses**: Register as a caterer on Ronaq to showcase cuisine types, sample menus, service areas, and event package details for customer enquiries.
+
+## Canonical Public Pages
+
+All public directory pages live under `https://orionfxservis.github.io/Ronaq/pages/<slug>/` on HTTPS. The legacy `/caterers/` path consolidates to `/pages/caterers/`.
 
 - Home: https://orionfxservis.github.io/Ronaq/
 - Wedding Banquets: https://orionfxservis.github.io/Ronaq/pages/banquets/
 - Marriage Halls: https://orionfxservis.github.io/Ronaq/pages/marriage-halls/
 - Marquees & Lawns: https://orionfxservis.github.io/Ronaq/pages/marquees/
-- Catering Services: https://orionfxservis.github.io/Ronaq/pages/caterers/
+- Catering Services (preferred canonical URL): https://orionfxservis.github.io/Ronaq/pages/caterers/
 - About Us: https://orionfxservis.github.io/Ronaq/pages/about/
 - Contact Us: https://orionfxservis.github.io/Ronaq/pages/contact/
-- Blog: https://orionfxservis.github.io/Ronaq/pages/blog/
-- FAQs: https://orionfxservis.github.io/Ronaq/pages/faqs/
+- Event Planning Blog: https://orionfxservis.github.io/Ronaq/pages/blog/
+- FAQs (Booking, Capacity, Catering & Registration): https://orionfxservis.github.io/Ronaq/pages/faqs/
 - Privacy Policy: https://orionfxservis.github.io/Ronaq/pages/privacy-policy/
 - Terms of Service: https://orionfxservis.github.io/Ronaq/pages/terms-of-service/
+
+## City-Specific Venue & Catering Guides
+
+- Banquet Halls in Karachi: https://orionfxservis.github.io/Ronaq/pages/banquet-halls-karachi/
+- Marriage Halls in Karachi: https://orionfxservis.github.io/Ronaq/pages/marriage-halls-karachi/
+- Wedding Marquees in Karachi: https://orionfxservis.github.io/Ronaq/pages/wedding-marquees-karachi/
+- Wedding Catering Services in Karachi: https://orionfxservis.github.io/Ronaq/pages/wedding-catering-karachi/
+- Banquet Halls in Lahore: https://orionfxservis.github.io/Ronaq/pages/banquet-halls-lahore/
+- Wedding Venues in Islamabad: https://orionfxservis.github.io/Ronaq/pages/wedding-venues-islamabad/
+- Wedding Venues in Hyderabad: https://orionfxservis.github.io/Ronaq/pages/wedding-venues-hyderabad/
+
+## Discovery & Technical Files
+
 - Sitemap: https://orionfxservis.github.io/Ronaq/sitemap.xml
-
-## Official Website
-
-https://orionfxservis.github.io/Ronaq/
+- Robots: https://orionfxservis.github.io/Ronaq/robots.txt
+- Official Website: https://orionfxservis.github.io/Ronaq/

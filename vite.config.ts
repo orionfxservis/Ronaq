@@ -35,7 +35,7 @@ export default defineConfig(() => {
               fs.cpSync(from, to, {recursive: true, force: true});
             }
           }
-          for (const file of ['manifest.webmanifest', 'sw.js', 'llms.txt']) {
+          for (const file of ['manifest.webmanifest', 'sw.js', 'llms.txt', 'robots.txt', 'sitemap.xml', '404.html']) {
             const from = path.resolve(__dirname, file);
             const to = path.resolve(distDir, file);
             if (fs.existsSync(from)) {
