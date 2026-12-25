@@ -42,7 +42,7 @@ Listings and availability vary by city and date as venues and caterers register 
 
 All public directory pages live under `https://orionfxservis.github.io/Ronaq/pages/<slug>/` on HTTPS. The legacy `/caterers/` path consolidates to `/pages/caterers/`.
 
-- Home: https://orionfxservis.github.io/Ronaq/
+- Home: https://orionfxservis.github.io/Ronaq
 - Wedding Banquets: https://orionfxservis.github.io/Ronaq/pages/banquets/
 - Marriage Halls: https://orionfxservis.github.io/Ronaq/pages/marriage-halls/
 - Marquees & Lawns: https://orionfxservis.github.io/Ronaq/pages/marquees/
@@ -68,4 +68,4 @@ All public directory pages live under `https://orionfxservis.github.io/Ronaq/pag
 
 - Sitemap: https://orionfxservis.github.io/Ronaq/sitemap.xml
 - Robots: https://orionfxservis.github.io/Ronaq/robots.txt
-- Official Website: https://orionfxservis.github.io/Ronaq/
+- Official Website: https://orionfxservis.github.io/Ronaq
