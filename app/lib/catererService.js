@@ -164,11 +164,15 @@ function makeId(prefix) {
 }
 
 async function createCatererRegistration(ownerId, input, isAdminCreated = false) {
+  const cleanOwnerId = String(ownerId || "").trim();
+  if (!cleanOwnerId || cleanOwnerId === "guest_caterer") {
+    throw new Error("Please sign in with Google before registering a catering business.");
+  }
   const now = Date.now();
   const id = makeId("cat");
   const record = mapCatererDoc(id, {
     ...input,
-    ownerId: ownerId || "guest_caterer",
+    ownerId: cleanOwnerId,
     approvalStatus: isAdminCreated ? "approved" : "pending",
     rejectionReason: "",
     createdAtMs: now,
@@ -258,13 +262,17 @@ async function deleteCatererRecord(catererId) {
 }
 
 async function createCatererPost(ownerId, caterer, postInput, isAdminCreated = false) {
+  const cleanOwnerId = String(ownerId || "").trim();
+  if (!cleanOwnerId || cleanOwnerId === "guest_caterer") {
+    throw new Error("Please sign in with Google before publishing a menu post.");
+  }
   const now = Date.now();
   const id = makeId("cpost");
   const record = mapPostDoc(id, {
     ...postInput,
     catererId: caterer.id,
     catererName: caterer.businessName,
-    ownerId: ownerId || caterer.ownerId || "guest_caterer",
+    ownerId: cleanOwnerId,
     approvalStatus: isAdminCreated ? "approved" : "pending",
     rejectionReason: "",
     createdAtMs: now,

@@ -40,6 +40,7 @@ function CatererDashboard({
   user,
   myCaterers,
   myPosts,
+  onSignIn,
   onRegisterCaterer,
   onRefreshCaterers
 }) {
@@ -85,9 +86,31 @@ function CatererDashboard({
     }
   };
 
+  if (!user) {
+    return /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-6 text-center space-y-4", children: [
+      /* @__PURE__ */ jsx("div", { className: "w-12 h-12 rounded-2xl bg-[#14243A] text-[#D5B477] flex items-center justify-center mx-auto", children: /* @__PURE__ */ jsx(UtensilsCrossed, { className: "w-6 h-6" }) }),
+      /* @__PURE__ */ jsxs("div", { className: "space-y-1.5", children: [
+        /* @__PURE__ */ jsx("h3", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Caterer Dashboard" }),
+        /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 leading-relaxed", children: "Sign in with Google to view your catering business profile, publish menu posts, track Admin approval status, and manage listings from your phone." })
+      ] }),
+      /* @__PURE__ */ jsx(
+        "button",
+        {
+          type: "button",
+          onClick: onSignIn,
+          className: "w-full h-12 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-sm font-bold active:scale-[0.99] transition-all",
+          children: "Continue with Google"
+        }
+      )
+    ] });
+  }
+
   const handleCreatePost = async (e) => {
     e.preventDefault();
-    if (!activeCaterer) return;
+    if (!activeCaterer || !user?.uid) {
+      setNotice("Please sign in with Google before publishing a post.");
+      return;
+    }
     if (!title.trim() || !description.trim()) {
       setNotice("Please fill in post title and description.");
       return;
@@ -95,7 +118,7 @@ function CatererDashboard({
     setSaving(true);
     setNotice("");
     try {
-      await createCatererPost(user?.uid || "guest_caterer", activeCaterer, {
+      await createCatererPost(user.uid, activeCaterer, {
         title: title.trim(),
         category,
         priceLabel: priceLabel.trim(),
@@ -112,16 +135,20 @@ function CatererDashboard({
       setShowPostForm(false);
       setNotice("Post submitted! It will appear on Mobile Caterers after Admin approval.");
       await onRefreshCaterers();
-    } catch {
-      setNotice("Could not submit post right now.");
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not submit post right now.");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeletePost = async (postId) => {
-    await deleteCatererPost(postId);
-    await onRefreshCaterers();
+    try {
+      await deleteCatererPost(postId);
+      await onRefreshCaterers();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not delete post right now.");
+    }
   };
 
   if (myCaterers.length === 0) {

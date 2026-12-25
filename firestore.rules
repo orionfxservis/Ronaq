@@ -32,7 +32,8 @@ service cloud.firestore {
 
     function isBootstrappedAdmin() {
       return isVerifiedUser()
-        && request.auth.token.email == 'orionfxservis@gmail.com';
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'admin@orionfx.net';
     }
 
     function isAdmin() {
@@ -704,18 +705,20 @@ service cloud.firestore {
         && (resource.data.approvalStatus == 'approved'
             || (isSignedIn() && resource.data.ownerId == request.auth.uid)
             || isAdmin());
-      allow create: if isSignedIn()
+      allow create: if isVerifiedUser()
         && isValidId(catererId)
         && incoming().ownerId == request.auth.uid
+        && incoming().approvalStatus in ['pending', 'approved', 'rejected']
         && (isAdmin() || incoming().approvalStatus == 'pending');
-      allow update: if isValidId(catererId)
+      allow update: if isVerifiedUser()
+        && isValidId(catererId)
+        && incoming().approvalStatus in ['pending', 'approved', 'rejected']
         && (isAdmin()
-            || (isSignedIn()
-                && existing().ownerId == request.auth.uid
+            || (existing().ownerId == request.auth.uid
                 && incoming().ownerId == existing().ownerId
                 && incoming().approvalStatus == existing().approvalStatus));
       allow delete: if isValidId(catererId)
-        && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+        && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
     }
 
     match /caterer_posts/{postId} {
@@ -723,18 +726,20 @@ service cloud.firestore {
         && (resource.data.approvalStatus == 'approved'
             || (isSignedIn() && resource.data.ownerId == request.auth.uid)
             || isAdmin());
-      allow create: if isSignedIn()
+      allow create: if isVerifiedUser()
         && isValidId(postId)
         && incoming().ownerId == request.auth.uid
+        && incoming().approvalStatus in ['pending', 'approved', 'rejected']
         && (isAdmin() || incoming().approvalStatus == 'pending');
-      allow update: if isValidId(postId)
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && incoming().approvalStatus in ['pending', 'approved', 'rejected']
         && (isAdmin()
-            || (isSignedIn()
-                && existing().ownerId == request.auth.uid
+            || (existing().ownerId == request.auth.uid
                 && incoming().ownerId == existing().ownerId
                 && incoming().approvalStatus == existing().approvalStatus));
       allow delete: if isValidId(postId)
-        && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+        && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
     }
   }
 }

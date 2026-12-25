@@ -12,12 +12,16 @@ import {
   Clock,
   CreditCard,
   Eye,
+  EyeOff,
   FileText,
   Headphones,
   Image as ImageIcon,
   Inbox,
   Laptop,
   LayoutDashboard,
+  Lock,
+  LogOut,
+  Mail,
   Pencil,
   RotateCcw,
   Search,
@@ -54,6 +58,13 @@ import {
   updateUserRole,
   updateVenue
 } from "../lib/firestoreService.js";
+import {
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut
+} from "firebase/auth";
+import { BOOTSTRAPPED_ADMIN_EMAIL, FIREBASE_PROJECT_ID, auth } from "../lib/firebase.js";
 import { VenueMapPreview } from "./MapLocationPicker.js";
 import { VenueForm } from "./VenueForm.js";
 import { VenueImage } from "./VenueImage.js";
@@ -141,9 +152,143 @@ function AdminPanel({
   const [expandedBookingId, setExpandedBookingId] = useState(null);
   const [busyKey, setBusyKey] = useState(null);
   const [toast, setToast] = useState(null);
+  const [adminLoginEmail, setAdminLoginEmail] = useState("");
+  const [adminLoginPassword, setAdminLoginPassword] = useState("");
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [adminAuthBusy, setAdminAuthBusy] = useState(false);
+  const [adminAuthError, setAdminAuthError] = useState(null);
+  const [adminAuthNotice, setAdminAuthNotice] = useState("");
   const showToast = (kind, text) => {
     setToast({ kind, text });
     setTimeout(() => setToast(null), 4500);
+  };
+  const handleAdminPasswordLogin = async (e) => {
+    e.preventDefault();
+    const email = adminLoginEmail.trim();
+    const password = adminLoginPassword;
+    if (!email || !password) {
+      setAdminAuthError({ message: "Please enter both your Admin Login ID (email) and password." });
+      setAdminAuthNotice("");
+      return;
+    }
+    setAdminAuthBusy(true);
+    setAdminAuthError(null);
+    setAdminAuthNotice("");
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      setAdminLoginPassword("");
+      if (!cred.user.emailVerified) {
+        setAdminAuthNotice("Signed in. Please verify your admin email address to unlock the Admin Panel.");
+      }
+    } catch (err) {
+      const code = typeof err === "object" && err !== null && "code" in err ? String(err.code || "") : "";
+      if (code === "auth/operation-not-allowed") {
+        setAdminAuthError({
+          code,
+          message: `Email/Password sign-in is not enabled yet for Firebase project "${FIREBASE_PROJECT_ID}". Enable it under Firebase Console → Authentication → Sign-in method → Email/Password.`
+        });
+      } else if (
+        code === "auth/invalid-credential" ||
+        code === "auth/wrong-password" ||
+        code === "auth/user-not-found" ||
+        code === "auth/invalid-email"
+      ) {
+        setAdminAuthError({ code, message: "Invalid Login ID or password. Please check your credentials and try again." });
+      } else if (code === "auth/too-many-requests") {
+        setAdminAuthError({ code, message: "Too many failed sign-in attempts. Please wait a few minutes and try again." });
+      } else if (code === "auth/unauthorized-domain") {
+        const hostname = window.location.hostname;
+        setAdminAuthError({
+          code,
+          unauthorizedDomain: hostname,
+          message: `This domain (${hostname}) is not authorized in Firebase Authentication for project "${FIREBASE_PROJECT_ID}".`
+        });
+      } else if (code === "auth/network-request-failed") {
+        setAdminAuthError({ code, message: "Network error during sign-in. Please check your connection and try again." });
+      } else {
+        setAdminAuthError({
+          code,
+          message: err instanceof Error ? err.message : "Admin sign-in could not be completed."
+        });
+      }
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  };
+  const handleAdminResetPassword = async () => {
+    const email = adminLoginEmail.trim();
+    if (!email) {
+      setAdminAuthError({ message: "Enter your Admin Login ID (email) above first, then click Forgot password." });
+      setAdminAuthNotice("");
+      return;
+    }
+    setAdminAuthBusy(true);
+    setAdminAuthError(null);
+    setAdminAuthNotice("");
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setAdminAuthNotice(`If an account exists for ${email}, a password reset link has been sent.`);
+    } catch (err) {
+      const code = typeof err === "object" && err !== null && "code" in err ? String(err.code || "") : "";
+      if (code === "auth/invalid-email") {
+        setAdminAuthError({ code, message: "Please enter a valid email address." });
+      } else if (code === "auth/operation-not-allowed") {
+        setAdminAuthError({
+          code,
+          message: "Email/Password sign-in is not enabled yet in Firebase Console → Authentication → Sign-in method."
+        });
+      } else {
+        setAdminAuthError({ code, message: "Could not send password reset email. Please try again." });
+      }
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  };
+  const handleSendAdminVerification = async () => {
+    if (!user) return;
+    setAdminAuthBusy(true);
+    setAdminAuthError(null);
+    setAdminAuthNotice("");
+    try {
+      await sendEmailVerification(user);
+      setAdminAuthNotice(`Verification link sent to ${user.email}. Check your inbox, click the link, then click "I've Verified — Refresh".`);
+    } catch (err) {
+      const code = typeof err === "object" && err !== null && "code" in err ? String(err.code || "") : "";
+      if (code === "auth/too-many-requests") {
+        setAdminAuthError({ code, message: "Verification email was already sent recently. Please check your inbox or wait a moment." });
+      } else {
+        setAdminAuthError({ code, message: "Could not send verification email right now. Please try again." });
+      }
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  };
+  const handleRefreshAdminVerification = async () => {
+    if (!user) return;
+    setAdminAuthBusy(true);
+    setAdminAuthError(null);
+    setAdminAuthNotice("");
+    try {
+      await user.reload();
+      await user.getIdToken(true);
+      if (user.emailVerified) {
+        window.location.reload();
+      } else {
+        setAdminAuthNotice("Your email is not verified yet. Please click the verification link in your inbox and try again.");
+      }
+    } catch {
+      setAdminAuthError({ message: "Could not refresh verification status. Please sign out and sign in again." });
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  };
+  const handleAdminSignOutAndSwitch = async () => {
+    setAdminAuthError(null);
+    setAdminAuthNotice("");
+    try {
+      await signOut(auth);
+    } catch {
+    }
   };
   const loadUsers = async () => {
     if (!user || !isAdmin) return;
@@ -567,38 +712,169 @@ function AdminPanel({
         )
       ] })
     ] }),
-    /* @__PURE__ */ jsx("div", { className: "hidden lg:flex h-[calc(100vh-64px)] overflow-hidden bg-[#F8F5EF]", children: !user ? /* @__PURE__ */ jsx("div", { className: "flex-1 flex items-center justify-center p-10", children: /* @__PURE__ */ jsxs("div", { className: "max-w-md w-full bg-white border border-[#E7DFD1] rounded-2xl p-8 text-center space-y-5 shadow-xs", children: [
-      /* @__PURE__ */ jsx("div", { className: "w-16 h-16 rounded-2xl overflow-hidden bg-[#07152B] border-2 border-[#D5B477]/70 mx-auto shadow-md", children: /* @__PURE__ */ jsx("img", { src: "./assets/images/ronaq-logo.jpg", alt: "Ronaq (رونق) Logo", className: "w-full h-full object-cover" }) }),
-      /* @__PURE__ */ jsxs("div", { children: [
-        /* @__PURE__ */ jsxs("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: [
-          "Ronaq",
-          " ",
-          /* @__PURE__ */ jsxs("span", { className: "font-urdu text-[0.92em] font-semibold text-[#8C6A2B]", children: [
-            "(",
-            /* @__PURE__ */ jsx("bdi", { lang: "ur", dir: "rtl", children: "رونق" }),
-            ")"
+    /* @__PURE__ */ jsx("div", { className: "hidden lg:flex h-[calc(100vh-64px)] overflow-hidden bg-[#F8F5EF]", children: !user ? /* @__PURE__ */ jsx("div", { className: "flex-1 flex items-center justify-center p-10", children: /* @__PURE__ */ jsxs("div", { className: "max-w-md w-full bg-white border border-[#E7DFD1] rounded-2xl p-8 space-y-5 shadow-xs", children: [
+      /* @__PURE__ */ jsxs("div", { className: "text-center space-y-3", children: [
+        /* @__PURE__ */ jsx("div", { className: "w-16 h-16 rounded-2xl overflow-hidden bg-[#07152B] border-2 border-[#D5B477]/70 mx-auto shadow-md", children: /* @__PURE__ */ jsx("img", { src: "./assets/images/ronaq-logo.jpg", alt: "Ronaq (رونق) Logo", className: "w-full h-full object-cover" }) }),
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsxs("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: [
+            "Ronaq",
+            " ",
+            /* @__PURE__ */ jsxs("span", { className: "font-urdu text-[0.92em] font-semibold text-[#8C6A2B]", children: [
+              "(",
+              /* @__PURE__ */ jsx("bdi", { lang: "ur", dir: "rtl", children: "رونق" }),
+              ")"
+            ] }),
+            " ",
+            "Admin Console"
           ] }),
-          " ",
-          "Admin Console"
-        ] }),
-        /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-600 mt-1.5", children: "Sign in with your administrator Google account to approve registered banquets, manage listings, users, and platform bookings." })
+          /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-600 mt-1.5", children: "Sign in with your administrator Login ID and password to manage listings, approvals, users, and bookings." })
+        ] })
       ] }),
-      /* @__PURE__ */ jsx(
-        "button",
-        {
-          type: "button",
-          onClick: onSignIn,
-          className: "min-h-[44px] w-full rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors shadow-xs",
-          children: "Sign In with Google"
-        }
-      )
+      adminAuthError && /* @__PURE__ */ jsxs("div", { role: "alert", className: "rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1.5", children: [
+        /* @__PURE__ */ jsx("p", { className: "font-semibold", children: adminAuthError.message }),
+        adminAuthError.unauthorizedDomain && /* @__PURE__ */ jsxs("p", { className: "text-[11px] text-rose-800 break-all", children: [
+          "Firebase Console → Authentication → Settings → Authorized domains: ",
+          /* @__PURE__ */ jsx("code", { className: "font-mono bg-white px-1.5 py-0.5 rounded border border-rose-200", children: adminAuthError.unauthorizedDomain })
+        ] })
+      ] }),
+      adminAuthNotice && /* @__PURE__ */ jsx("div", { role: "status", className: "rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 font-medium", children: adminAuthNotice }),
+      /* @__PURE__ */ jsxs("form", { onSubmit: handleAdminPasswordLogin, className: "space-y-4", noValidate: false, children: [
+        /* @__PURE__ */ jsxs("div", { className: "space-y-1.5", children: [
+          /* @__PURE__ */ jsx("label", { htmlFor: "admin-login-email", className: "block text-xs font-semibold text-[#14243A]", children: "Login ID (Email)" }),
+          /* @__PURE__ */ jsxs("div", { className: "relative", children: [
+            /* @__PURE__ */ jsx(Mail, { className: "w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" }),
+            /* @__PURE__ */ jsx(
+              "input",
+              {
+                id: "admin-login-email",
+                name: "email",
+                type: "email",
+                required: true,
+                autoComplete: "username",
+                value: adminLoginEmail,
+                onChange: (e) => setAdminLoginEmail(e.target.value),
+                placeholder: BOOTSTRAPPED_ADMIN_EMAIL,
+                className: "w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-[#DFD6C5] bg-[#FAF7F2] text-sm text-[#14243A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#D5B477] focus:border-[#14243A]"
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { className: "space-y-1.5", children: [
+          /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between", children: [
+            /* @__PURE__ */ jsx("label", { htmlFor: "admin-login-password", className: "block text-xs font-semibold text-[#14243A]", children: "Password" }),
+            /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                onClick: handleAdminResetPassword,
+                disabled: adminAuthBusy,
+                className: "text-[11px] font-semibold text-[#8C6A2B] hover:text-[#14243A] hover:underline disabled:opacity-50",
+                children: "Forgot password?"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "relative", children: [
+            /* @__PURE__ */ jsx(Lock, { className: "w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" }),
+            /* @__PURE__ */ jsx(
+              "input",
+              {
+                id: "admin-login-password",
+                name: "password",
+                type: showAdminPassword ? "text" : "password",
+                required: true,
+                autoComplete: "current-password",
+                value: adminLoginPassword,
+                onChange: (e) => setAdminLoginPassword(e.target.value),
+                placeholder: "Enter admin password",
+                className: "w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-[#DFD6C5] bg-[#FAF7F2] text-sm text-[#14243A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#D5B477] focus:border-[#14243A]"
+              }
+            ),
+            /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                "aria-label": showAdminPassword ? "Hide password" : "Show password",
+                onClick: () => setShowAdminPassword((v) => !v),
+                className: "absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-[#14243A] rounded-md",
+                children: showAdminPassword ? /* @__PURE__ */ jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ jsx(Eye, { className: "w-4 h-4" })
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "submit",
+            disabled: adminAuthBusy,
+            className: "min-h-[44px] w-full rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed",
+            children: adminAuthBusy ? "Signing in..." : "Sign In to Admin Panel"
+          }
+        )
+      ] })
     ] }) }) : !isAdmin ? /* @__PURE__ */ jsx("div", { className: "flex-1 flex items-center justify-center p-10", children: /* @__PURE__ */ jsxs("div", { className: "max-w-md w-full bg-white border border-[#E7DFD1] rounded-2xl p-8 text-center space-y-4 shadow-xs", children: [
       /* @__PURE__ */ jsx("div", { className: "w-12 h-12 rounded-xl bg-[#F6EFE1] text-[#8C6A2B] mx-auto flex items-center justify-center", children: /* @__PURE__ */ jsx(ShieldCheck, { className: "w-6 h-6" }) }),
-      /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Administrator Permission Required" }),
-      /* @__PURE__ */ jsxs("p", { className: "text-sm text-slate-600", children: [
-        "Signed in as ",
-        /* @__PURE__ */ jsx("span", { className: "font-medium text-[#14243A]", children: user.email }),
-        ". This laptop console is restricted to verified Ronaq (رونق) administrators. Please sign out and sign in with an administrator Google account, or open the Ronaq app on a mobile device."
+      user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() && !user.emailVerified ? /* @__PURE__ */ jsxs(Fragment, { children: [
+        /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Verify Your Admin Email" }),
+        /* @__PURE__ */ jsxs("p", { className: "text-sm text-slate-600", children: [
+          "Signed in as ",
+          /* @__PURE__ */ jsx("span", { className: "font-medium text-[#14243A]", children: user.email }),
+          ". For security, verify your email address once before accessing the Admin Panel."
+        ] }),
+        adminAuthError && /* @__PURE__ */ jsx("div", { role: "alert", className: "rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 font-medium text-left", children: adminAuthError.message }),
+        adminAuthNotice && /* @__PURE__ */ jsx("div", { role: "status", className: "rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 font-medium text-left", children: adminAuthNotice }),
+        /* @__PURE__ */ jsxs("div", { className: "space-y-2.5 pt-1", children: [
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              onClick: handleSendAdminVerification,
+              disabled: adminAuthBusy,
+              className: "min-h-[44px] w-full rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors disabled:opacity-60",
+              children: adminAuthBusy ? "Please wait..." : "Send Verification Email"
+            }
+          ),
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              onClick: handleRefreshAdminVerification,
+              disabled: adminAuthBusy,
+              className: "min-h-[44px] w-full rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors disabled:opacity-60",
+              children: "I've Verified — Refresh Access"
+            }
+          ),
+          /* @__PURE__ */ jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: handleAdminSignOutAndSwitch,
+              className: "min-h-[40px] w-full rounded-xl border border-[#DFD6C5] bg-white text-[#14243A] text-xs font-semibold hover:bg-[#F8F5EF] inline-flex items-center justify-center gap-1.5",
+              children: [
+                /* @__PURE__ */ jsx(LogOut, { className: "w-3.5 h-3.5" }),
+                "Sign Out"
+              ]
+            }
+          )
+        ] })
+      ] }) : /* @__PURE__ */ jsxs(Fragment, { children: [
+        /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Administrator Permission Required" }),
+        /* @__PURE__ */ jsxs("p", { className: "text-sm text-slate-600", children: [
+          "Signed in as ",
+          /* @__PURE__ */ jsx("span", { className: "font-medium text-[#14243A]", children: user.email }),
+          ". This laptop console is restricted to verified Ronaq (رونق) administrators. Please sign out and log in with your admin Login ID and password."
+        ] }),
+        /* @__PURE__ */ jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: handleAdminSignOutAndSwitch,
+            className: "min-h-[44px] w-full rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors inline-flex items-center justify-center gap-2",
+            children: [
+              /* @__PURE__ */ jsx(LogOut, { className: "w-4 h-4" }),
+              "Sign Out & Use Admin Login"
+            ]
+          }
+        )
       ] })
     ] }) }) : /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsxs("aside", { className: "w-64 shrink-0 h-full bg-white border-r border-[#E7DFD1] flex flex-col overflow-hidden", children: [

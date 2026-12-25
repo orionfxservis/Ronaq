@@ -19,7 +19,7 @@ const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
-const BOOTSTRAPPED_ADMIN_EMAIL = "orionfxservis@gmail.com";
+const BOOTSTRAPPED_ADMIN_EMAIL = "admin@orionfx.net";
 var OperationType = /* @__PURE__ */ ((OperationType2) => {
   OperationType2["CREATE"] = "create";
   OperationType2["UPDATE"] = "update";

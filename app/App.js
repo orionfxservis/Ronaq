@@ -788,13 +788,13 @@ function App() {
     scrollMobileTop();
   };
   const myCaterers = useMemo(() => {
-    const uid = user?.uid || "guest_caterer";
-    return allCaterers.filter((c) => !c.isShowcase && (c.ownerId === uid || (isAdmin && !c.isShowcase)));
+    if (!user?.uid) return [];
+    return allCaterers.filter((c) => !c.isShowcase && (c.ownerId === user.uid || isAdmin));
   }, [allCaterers, user, isAdmin]);
   const myCatererPosts = useMemo(() => {
-    const uid = user?.uid || "guest_caterer";
+    if (!user?.uid) return [];
     const myIds = new Set(myCaterers.map((c) => c.id));
-    return allCatererPosts.filter((p) => !p.isShowcase && (p.ownerId === uid || myIds.has(p.catererId)));
+    return allCatererPosts.filter((p) => !p.isShowcase && (p.ownerId === user.uid || myIds.has(p.catererId)));
   }, [allCatererPosts, myCaterers, user]);
   const usingShowcase = liveVenues.length === 0;
   const catalogVenues = useMemo(
@@ -1692,10 +1692,32 @@ function App() {
                 user,
                 myCaterers,
                 myPosts: myCatererPosts,
+                onSignIn: handleSignIn,
                 onRegisterCaterer: () => setRegisterMode("caterer"),
                 onRefreshCaterers: refreshData
               }
             )
+          ] }) : !user ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", children: [
+            /* @__PURE__ */ jsxs("button", { type: "button", onClick: () => setRegisterMode("choose"), className: "inline-flex items-center gap-1 text-xs font-semibold text-[#8C6A2B]", children: [
+              /* @__PURE__ */ jsx(ChevronLeft, { className: "w-4 h-4" }),
+              "Back to Registration Options"
+            ] }),
+            /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#E7DFD1] rounded-2xl p-6 text-center space-y-4", children: [
+              /* @__PURE__ */ jsx("div", { className: "w-12 h-12 rounded-2xl bg-[#14243A] text-[#D5B477] flex items-center justify-center mx-auto", children: /* @__PURE__ */ jsx(UtensilsCrossed, { className: "w-6 h-6" }) }),
+              /* @__PURE__ */ jsxs("div", { className: "space-y-1.5", children: [
+                /* @__PURE__ */ jsx("h1", { className: "font-display text-2xl font-semibold text-[#14243A]", children: "Register as Caterer" }),
+                /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-600 leading-relaxed", children: "Sign in with Google to submit your catering business, upload your PDF menu, track Admin approval, and publish menu posts from your phone." })
+              ] }),
+              /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => void handleSignIn(),
+                  className: "w-full h-12 rounded-xl bg-[#D5B477] hover:bg-[#C4A05D] text-[#14243A] text-sm font-bold active:scale-[0.99] transition-all",
+                  children: "Continue with Google"
+                }
+              )
+            ] })
           ] }) : /* @__PURE__ */ jsxs("div", { className: "space-y-3", children: [
             /* @__PURE__ */ jsxs("button", { type: "button", onClick: () => setRegisterMode("choose"), className: "inline-flex items-center gap-1 text-xs font-semibold text-[#8C6A2B]", children: [
               /* @__PURE__ */ jsx(ChevronLeft, { className: "w-4 h-4" }),
@@ -1708,11 +1730,11 @@ function App() {
             /* @__PURE__ */ jsx(
               CatererForm,
               {
-                defaultOwnerName: user?.displayName || "",
+                defaultOwnerName: user.displayName || "",
                 isAdmin,
                 onCancel: () => setRegisterMode("choose"),
                 onSubmit: async (data) => {
-                  await createCatererRegistration(user?.uid || "guest_caterer", data, false);
+                  await createCatererRegistration(user.uid, data, false);
                   await refreshData();
                   setCatererSubmitNotice("Catering business submitted! Once Ronaq Admin approves your registration, your profile & approved posts will appear live on Mobile.");
                   setRegisterMode("choose");
@@ -2459,7 +2481,7 @@ function App() {
             children: "Back to Website"
           }
         ),
-        user ? /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2.5", children: [
+        user && /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2.5", children: [
           /* @__PURE__ */ jsx("span", { className: "text-xs font-medium text-slate-200 max-w-[200px] truncate", children: user.displayName || user.email }),
           /* @__PURE__ */ jsxs(
             "button",
@@ -2473,15 +2495,7 @@ function App() {
               ]
             }
           )
-        ] }) : /* @__PURE__ */ jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => void handleSignIn(),
-            className: "h-10 px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors whitespace-nowrap",
-            children: "Sign In"
-          }
-        )
+        ] })
       ] })
     ] }) }),
     isMobileAppActive ? /* @__PURE__ */ jsx("div", { className: "flex-1 w-full", children: mobileAppView }) : desktopView === "landing" ? /* @__PURE__ */ jsxs("div", { className: "flex-1", children: [

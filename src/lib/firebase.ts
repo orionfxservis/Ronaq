@@ -10,7 +10,7 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'orionfxservis@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'admin@orionfx.net';
 
 export enum OperationType {
   CREATE = 'create',

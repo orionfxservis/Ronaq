@@ -186,7 +186,10 @@ function ManageCaterersSection({
           defaultOwnerName: user?.displayName || "Ronaq Admin",
           onCancel: () => setCreating(false),
           onSubmit: async (data) => {
-            await createCatererRegistration(user?.uid || "admin", data, true);
+            if (!user?.uid) {
+              throw new Error("Please sign in to the Admin Panel before adding a caterer.");
+            }
+            await createCatererRegistration(user.uid, data, true);
             setCreating(false);
             await onRefresh();
             onToast?.(`${data.businessName} added and approved live on Mobile.`);

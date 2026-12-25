@@ -437,7 +437,7 @@
       if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
         window.addEventListener('load', function () {
           navigator.serviceWorker
-            .register('./sw.js?v=36')
+            .register('./sw.js?v=39')
             .then(function (reg) {
               if (reg && typeof reg.update === 'function') {
                 reg.update().catch(function () {});

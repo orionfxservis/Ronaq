@@ -1,5 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { User } from 'firebase/auth';
+import {
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+  User,
+} from 'firebase/auth';
 import {
   Bar,
   BarChart,
@@ -20,12 +26,16 @@ import {
   Clock,
   CreditCard,
   Eye,
+  EyeOff,
   FileText,
   Headphones,
   Image as ImageIcon,
   Inbox,
   Laptop,
   LayoutDashboard,
+  Lock,
+  LogOut,
+  Mail,
   Pencil,
   RotateCcw,
   Search,
@@ -76,6 +86,7 @@ import {
   updateVenue,
   VenueFormInput,
 } from '../lib/firestoreService';
+import { auth, BOOTSTRAPPED_ADMIN_EMAIL, FIREBASE_PROJECT_ID } from '../lib/firebase';
 import { VenueMapPreview } from './MapLocationPicker';
 import { VenueForm } from './VenueForm';
 import { VenueImage } from './VenueImage';
@@ -213,10 +224,187 @@ export function AdminPanel({
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [adminLoginEmail, setAdminLoginEmail] = useState('');
+  const [adminLoginPassword, setAdminLoginPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [adminAuthBusy, setAdminAuthBusy] = useState(false);
+  const [adminAuthError, setAdminAuthError] = useState<{
+    code?: string;
+    message: string;
+    unauthorizedDomain?: string;
+  } | null>(null);
+  const [adminAuthNotice, setAdminAuthNotice] = useState('');
 
   const showToast = (kind: 'ok' | 'err', text: string) => {
     setToast({ kind, text });
     setTimeout(() => setToast(null), 4500);
+  };
+
+  const handleAdminPasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = adminLoginEmail.trim();
+    const password = adminLoginPassword;
+    if (!email || !password) {
+      setAdminAuthError({ message: 'Please enter both your Admin Login ID (email) and password.' });
+      setAdminAuthNotice('');
+      return;
+    }
+    setAdminAuthBusy(true);
+    setAdminAuthError(null);
+    setAdminAuthNotice('');
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      setAdminLoginPassword('');
+      if (!cred.user.emailVerified) {
+        setAdminAuthNotice(
+          'Signed in. Please verify your admin email address to unlock the Admin Panel.',
+        );
+      }
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err ? String(err.code || '') : '';
+      if (code === 'auth/operation-not-allowed') {
+        setAdminAuthError({
+          code,
+          message: `Email/Password sign-in is not enabled yet for Firebase project "${FIREBASE_PROJECT_ID}". Enable it under Firebase Console → Authentication → Sign-in method → Email/Password.`,
+        });
+      } else if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/wrong-password' ||
+        code === 'auth/user-not-found' ||
+        code === 'auth/invalid-email'
+      ) {
+        setAdminAuthError({
+          code,
+          message: 'Invalid Login ID or password. Please check your credentials and try again.',
+        });
+      } else if (code === 'auth/too-many-requests') {
+        setAdminAuthError({
+          code,
+          message: 'Too many failed sign-in attempts. Please wait a few minutes and try again.',
+        });
+      } else if (code === 'auth/unauthorized-domain') {
+        const hostname = window.location.hostname;
+        setAdminAuthError({
+          code,
+          unauthorizedDomain: hostname,
+          message: `This domain (${hostname}) is not authorized in Firebase Authentication for project "${FIREBASE_PROJECT_ID}".`,
+        });
+      } else if (code === 'auth/network-request-failed') {
+        setAdminAuthError({
+          code,
+          message: 'Network error during sign-in. Please check your connection and try again.',
+        });
+      } else {
+        setAdminAuthError({
+          code,
+          message: err instanceof Error ? err.message : 'Admin sign-in could not be completed.',
+        });
+      }
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  };
+
+  const handleAdminResetPassword = async () => {
+    const email = adminLoginEmail.trim();
+    if (!email) {
+      setAdminAuthError({
+        message: 'Enter your Admin Login ID (email) above first, then click Forgot password.',
+      });
+      setAdminAuthNotice('');
+      return;
+    }
+    setAdminAuthBusy(true);
+    setAdminAuthError(null);
+    setAdminAuthNotice('');
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setAdminAuthNotice(`If an account exists for ${email}, a password reset link has been sent.`);
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err ? String(err.code || '') : '';
+      if (code === 'auth/invalid-email') {
+        setAdminAuthError({ code, message: 'Please enter a valid email address.' });
+      } else if (code === 'auth/operation-not-allowed') {
+        setAdminAuthError({
+          code,
+          message:
+            'Email/Password sign-in is not enabled yet in Firebase Console → Authentication → Sign-in method.',
+        });
+      } else {
+        setAdminAuthError({
+          code,
+          message: 'Could not send password reset email. Please try again.',
+        });
+      }
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  };
+
+  const handleSendAdminVerification = async () => {
+    if (!user) return;
+    setAdminAuthBusy(true);
+    setAdminAuthError(null);
+    setAdminAuthNotice('');
+    try {
+      await sendEmailVerification(user);
+      setAdminAuthNotice(
+        `Verification link sent to ${user.email}. Check your inbox, click the link, then click "I've Verified — Refresh".`,
+      );
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err ? String(err.code || '') : '';
+      if (code === 'auth/too-many-requests') {
+        setAdminAuthError({
+          code,
+          message:
+            'Verification email was already sent recently. Please check your inbox or wait a moment.',
+        });
+      } else {
+        setAdminAuthError({
+          code,
+          message: 'Could not send verification email right now. Please try again.',
+        });
+      }
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  };
+
+  const handleRefreshAdminVerification = async () => {
+    if (!user) return;
+    setAdminAuthBusy(true);
+    setAdminAuthError(null);
+    setAdminAuthNotice('');
+    try {
+      await user.reload();
+      await user.getIdToken(true);
+      if (user.emailVerified) {
+        window.location.reload();
+      } else {
+        setAdminAuthNotice(
+          'Your email is not verified yet. Please click the verification link in your inbox and try again.',
+        );
+      }
+    } catch {
+      setAdminAuthError({
+        message: 'Could not refresh verification status. Please sign out and sign in again.',
+      });
+    } finally {
+      setAdminAuthBusy(false);
+    }
+  };
+
+  const handleAdminSignOutAndSwitch = async () => {
+    setAdminAuthError(null);
+    setAdminAuthNotice('');
+    try {
+      await signOut(auth);
+    } catch {
+      // ignore
+    }
   };
 
   const loadUsers = async () => {
@@ -696,30 +884,128 @@ export function AdminPanel({
       <div className="hidden lg:flex h-[calc(100vh-64px)] overflow-hidden bg-[#F8F5EF]">
         {!user ? (
           <div className="flex-1 flex items-center justify-center p-10">
-            <div className="max-w-md w-full bg-white border border-[#E7DFD1] rounded-2xl p-8 text-center space-y-5 shadow-xs">
-              <div className="w-12 h-12 rounded-xl bg-[#14243A] text-[#D5B477] mx-auto flex items-center justify-center">
-                <ShieldCheck className="w-6 h-6" />
+            <div className="max-w-md w-full bg-white border border-[#E7DFD1] rounded-2xl p-8 space-y-5 shadow-xs">
+              <div className="text-center space-y-3">
+                <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#07152B] border-2 border-[#D5B477]/70 mx-auto shadow-md">
+                  <img
+                    src="./assets/images/ronaq-logo.jpg"
+                    alt="Ronaq (رونق) Logo"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div>
+                  <h1 className="font-display text-2xl font-semibold text-[#14243A]">
+                    Ronaq{' '}
+                    <span className="font-urdu text-[0.92em] font-semibold text-[#8C6A2B]">
+                      (<bdi lang="ur" dir="rtl">رونق</bdi>)
+                    </span>{' '}
+                    Admin Console
+                  </h1>
+                  <p className="text-sm text-slate-600 mt-1.5">
+                    Sign in with your administrator Login ID and password to manage listings,
+                    approvals, users, and bookings.
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="font-display text-2xl font-semibold text-[#14243A]">
-                  Ronaq{' '}
-                  <span className="font-urdu text-[0.92em] font-semibold text-[#8C6A2B]">
-                    (<bdi lang="ur" dir="rtl">رونق</bdi>)
-                  </span>{' '}
-                  Admin Console
-                </h1>
-                <p className="text-sm text-slate-600 mt-1.5">
-                  Sign in with your administrator Google account to approve registered banquets,
-                  manage listings, users, and platform bookings.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="min-h-[44px] w-full rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors shadow-xs"
-              >
-                Sign In with Google
-              </button>
+              {adminAuthError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1.5"
+                >
+                  <p className="font-semibold">{adminAuthError.message}</p>
+                  {adminAuthError.unauthorizedDomain && (
+                    <p className="text-[11px] text-rose-800 break-all">
+                      Firebase Console → Authentication → Settings → Authorized domains:{' '}
+                      <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-rose-200">
+                        {adminAuthError.unauthorizedDomain}
+                      </code>
+                    </p>
+                  )}
+                </div>
+              )}
+              {adminAuthNotice && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 font-medium"
+                >
+                  {adminAuthNotice}
+                </div>
+              )}
+              <form onSubmit={handleAdminPasswordLogin} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="admin-login-email"
+                    className="block text-xs font-semibold text-[#14243A]"
+                  >
+                    Login ID (Email)
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="admin-login-email"
+                      name="email"
+                      type="email"
+                      required
+                      autoComplete="username"
+                      value={adminLoginEmail}
+                      onChange={(e) => setAdminLoginEmail(e.target.value)}
+                      placeholder={BOOTSTRAPPED_ADMIN_EMAIL}
+                      className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-[#DFD6C5] bg-[#FAF7F2] text-sm text-[#14243A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#D5B477] focus:border-[#14243A]"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="admin-login-password"
+                      className="block text-xs font-semibold text-[#14243A]"
+                    >
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAdminResetPassword}
+                      disabled={adminAuthBusy}
+                      className="text-[11px] font-semibold text-[#8C6A2B] hover:text-[#14243A] hover:underline disabled:opacity-50"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="admin-login-password"
+                      name="password"
+                      type={showAdminPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={adminLoginPassword}
+                      onChange={(e) => setAdminLoginPassword(e.target.value)}
+                      placeholder="Enter admin password"
+                      className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-[#DFD6C5] bg-[#FAF7F2] text-sm text-[#14243A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#D5B477] focus:border-[#14243A]"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowAdminPassword((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-[#14243A] rounded-md"
+                    >
+                      {showAdminPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={adminAuthBusy}
+                  className="min-h-[44px] w-full rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {adminAuthBusy ? 'Signing in...' : 'Sign In to Admin Panel'}
+                </button>
+              </form>
             </div>
           </div>
         ) : !isAdmin ? (
@@ -728,15 +1014,79 @@ export function AdminPanel({
               <div className="w-12 h-12 rounded-xl bg-[#F6EFE1] text-[#8C6A2B] mx-auto flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <h1 className="font-display text-2xl font-semibold text-[#14243A]">
-                Administrator Permission Required
-              </h1>
-              <p className="text-sm text-slate-600">
-                Signed in as <span className="font-medium text-[#14243A]">{user.email}</span>.
-                This laptop console is restricted to verified Ronaq (رونق) administrators. Please
-                sign out and sign in with an administrator Google account, or open the Ronaq app on
-                a mobile device.
-              </p>
+              {user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() &&
+              !user.emailVerified ? (
+                <>
+                  <h1 className="font-display text-2xl font-semibold text-[#14243A]">
+                    Verify Your Admin Email
+                  </h1>
+                  <p className="text-sm text-slate-600">
+                    Signed in as <span className="font-medium text-[#14243A]">{user.email}</span>.
+                    For security, verify your email address once before accessing the Admin Panel.
+                  </p>
+                  {adminAuthError && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 font-medium text-left"
+                    >
+                      {adminAuthError.message}
+                    </div>
+                  )}
+                  {adminAuthNotice && (
+                    <div
+                      role="status"
+                      className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 font-medium text-left"
+                    >
+                      {adminAuthNotice}
+                    </div>
+                  )}
+                  <div className="space-y-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleSendAdminVerification}
+                      disabled={adminAuthBusy}
+                      className="min-h-[44px] w-full rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors disabled:opacity-60"
+                    >
+                      {adminAuthBusy ? 'Please wait...' : 'Send Verification Email'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRefreshAdminVerification}
+                      disabled={adminAuthBusy}
+                      className="min-h-[44px] w-full rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors disabled:opacity-60"
+                    >
+                      I&apos;ve Verified — Refresh Access
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAdminSignOutAndSwitch}
+                      className="min-h-[40px] w-full rounded-xl border border-[#DFD6C5] bg-white text-[#14243A] text-xs font-semibold hover:bg-[#F8F5EF] inline-flex items-center justify-center gap-1.5"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      Sign Out
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h1 className="font-display text-2xl font-semibold text-[#14243A]">
+                    Administrator Permission Required
+                  </h1>
+                  <p className="text-sm text-slate-600">
+                    Signed in as <span className="font-medium text-[#14243A]">{user.email}</span>.
+                    This laptop console is restricted to verified Ronaq (رونق) administrators.
+                    Please sign out and log in with your admin Login ID and password.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleAdminSignOutAndSwitch}
+                    className="min-h-[44px] w-full rounded-xl bg-[#14243A] text-[#F8F5EF] text-sm font-semibold hover:bg-[#1E3454] transition-colors inline-flex items-center justify-center gap-2"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out &amp; Use Admin Login
+                  </button>
+                </>
+              )}
             </div>
           </div>
         ) : (

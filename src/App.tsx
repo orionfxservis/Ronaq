@@ -2218,7 +2218,7 @@ export default function App() {
               >
                 Back to Website
               </button>
-              {user ? (
+              {user && (
                 <div className="flex items-center gap-2.5">
                   <span className="text-xs font-medium text-slate-200 max-w-[200px] truncate">
                     {user.displayName || user.email}
@@ -2232,14 +2232,6 @@ export default function App() {
                     Sign Out
                   </button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void handleSignIn()}
-                  className="h-10 px-4 rounded-xl bg-[#D5B477] text-[#14243A] text-sm font-bold hover:bg-[#C4A05D] transition-colors whitespace-nowrap"
-                >
-                  Sign In
-                </button>
               )}
             </div>
           </div>
